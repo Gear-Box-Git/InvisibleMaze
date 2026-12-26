@@ -29,6 +29,9 @@ Useful hooks:
 - `view.footprints.wash(amount, at?)`: fade the prints, everywhere or by place
 - `view.stage.extraFrame`: points the camera must also fit, such as a tower
 - `hud.say(text)`, `hud.slot`: messages and small readouts
+- `session.save()` and `session.resume(saved)`: put an attempt away and pick it up again
+- `spec.oneAttempt`, `session.over`: no starting again; being caught ends the garden
+- `stage.photograph(w, h)`: the scene as a canvas in any size
 - `new Walker('#2f8fd8')`: a walker in another coat
 
 A new way to play is one entry in `src/app/modes.ts`; the title screen lists it, and `?mode=<id>` opens it. For the rest use:
@@ -36,6 +39,7 @@ A new way to play is one entry in `src/app/modes.ts`; the title screen lists it,
 - `app.show(close)`: replace the current screen
 - `app.makeRoom()`: slide the garden aside for a result panel
 - CSS `var(--panel)`: panel colour, teal by day and purple at night (set by `data-theme` on `#ui`)
+A new way to play is one entry in `src/app/modes.ts`; the title screen lists it, and `?mode=<id>` opens it directly.
 
 ### Seeing what you made
 `tools/harness.mjs` opens the game with the clock stopped, steps it, plays it and takes pictures. `?garden=night-3` opens one garden directly.
@@ -48,6 +52,8 @@ A new way to play is one entry in `src/app/modes.ts`; the title screen lists it,
 - Keyboard, swipe and tap
 - First steps and Courtyard chapters; Night has its mazes but not its feature
 - Rain gardens: showers, splashes, washed-away prints, sound (`features/rain.ts`, `render/rain.ts`, `core/rules/rain.ts`; `tools/smoke-rain.mjs` and `tools/tour-rain.mjs`)
+- First steps and Courtyard chapters; Rain and Night have their mazes but not their feature
+- Daily maze: one garden per date, one attempt that survives a reload, share picture (`src/daily/`, `core/rules/daily.ts`; `node tools/daily.mjs` plays it and takes pictures)
 - Basic title, result, sound and saved stars
 - First steps and Courtyard chapters; Rain and Night have their mazes but not their feature
 - Basic sound
@@ -62,6 +68,7 @@ Each piece owns the files named. Outside them, keep changes small.
 | B. Moth | Sleeping moth, flight to the light, landing on the walker, night tuning | `features/moth.ts`, `render/moth.ts`, `core/rules/moth.ts`, `content/chapters/night.ts` |
 | C. Lookout | Tower, blue walker, lamp beam, two screens (join by code or link), one-room play | `features/lookout.ts`, `src/lookout/`, one line in `app/modes.ts` |
 | E. Daily maze | Same garden for everyone by date, one attempt, share picture of prints over walls | `src/daily/`, one line in `app/modes.ts` |
+| D. Menus and progress | Garden map with stars, chapter unlocking, pause, settings, how to play | `ui/screens/`, `ui/style.css`, `app/app.ts`, `app/progress.ts` |
 | F. Sound | Music and ambience for day, rain and night, richer effects, volume control | `src/audio/` |
 
 C and E bring their own style file so that `style.css` stays with the menus. Shared files (`features/index.ts`, `app/modes.ts`) get one line each.

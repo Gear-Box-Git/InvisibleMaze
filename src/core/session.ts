@@ -1,4 +1,4 @@
-import { type Cell, DELTA, type Dir, moved, sameCell } from './grid';
+import { type Cell, DELTA, type Dir, DIRS, moved, sameCell } from './grid';
 import { Emitter } from './emitter';
 import { generateMaze, type Maze, type WallRun } from './maze';
 import type { GardenSpec } from './spec';
@@ -26,6 +26,18 @@ export interface GardenResult {
   bumps: number;
   lightsUsed: number;
   /** Seconds spent walking. Shown nowhere as a clock; there for statistics. */
+  seconds: number;
+}
+
+/** An attempt as it can be saved and picked up again later. */
+export interface SavedAttempt {
+  stage: 'look' | 'walk' | 'won' | 'caught';
+  /** Seconds of the opening flash already seen. */
+  looked: number;
+  /** Every step so far, one letter each: u, r, d, l. */
+  walked: string;
+  bumps: number;
+  lightsLeft: number;
   seconds: number;
 }
 
@@ -88,6 +100,7 @@ export class GardenSession {
   private motion: Motion | null = null;
   private queued: Dir | null = null;
   private lanternT = 0;
+  private looked = 0;
 
   constructor(readonly spec: GardenSpec) {
     this.maze = generateMaze(spec);
@@ -95,6 +108,11 @@ export class GardenSession {
     this.trail = [this.cell];
     this.lightsLeft = spec.lights;
     this.facing = this.maze.blocked(this.cell, 'up') ? 'right' : 'up';
+  }
+
+  /** Nothing more will happen in this garden. */
+  get over(): boolean {
+    return this.phase === 'won' || (this.phase === 'caught' && !!this.spec.oneAttempt);
   }
 
   get canMove(): boolean {
@@ -180,6 +198,7 @@ export class GardenSession {
 
   /** Start the same garden again from the first tile, with a fresh look and full lantern. */
   restart(): void {
+    if (this.spec.oneAttempt) return;
     this.cell = { ...this.maze.start };
     this.trail = [this.cell];
     this.facing = this.maze.blocked(this.cell, 'up') ? 'right' : 'up';
@@ -196,7 +215,11 @@ export class GardenSession {
     if (this.lanternT > 0) this.lanternT = Math.max(0, this.lanternT - dt);
     switch (this.phase) {
       case 'ready':
-        if (this.phaseTime >= TIMING.ready) this.setPhase(this.spec.flash > 0 ? 'look' : 'walk');
+        if (this.phaseTime < TIMING.ready) break;
+        if (this.spec.flash > this.looked) {
+          this.setPhase('look');
+          this.phaseTime = this.looked;
+        } else this.setPhase('walk');
         break;
       case 'look':
         if (this.phaseTime >= this.spec.flash) this.setPhase('walk');
@@ -206,11 +229,52 @@ export class GardenSession {
         this.advance(dt);
         break;
       case 'caught':
-        if (this.phaseTime >= TIMING.caught) this.restart();
+        if (this.phaseTime >= TIMING.caught && !this.over) this.restart();
         break;
       case 'won':
         break;
     }
+  }
+
+  save(): SavedAttempt {
+    const { phase } = this;
+    return {
+      stage: phase === 'ready' ? 'look' : phase,
+      looked: phase === 'look' ? this.phaseTime : this.looked,
+      walked: this.trail.slice(1).map((c, i) => letter(this.trail[i]!, c)).join(''),
+      bumps: this.bumps,
+      lightsLeft: this.lightsLeft,
+      seconds: this.seconds,
+    };
+  }
+
+  /**
+   * Carry on with a saved attempt, on a session that has not begun. The part of the flash already
+   * seen is not shown again. Returns false, and changes nothing, when it does not fit this garden.
+   */
+  resume(saved: SavedAttempt): boolean {
+    const trail = [this.maze.start];
+    let facing = this.facing;
+    for (const l of saved.walked) {
+      const dir = DIRS.find((d) => d[0] === l);
+      const at = trail[trail.length - 1]!;
+      if (!dir || this.maze.blocked(at, dir)) return false;
+      trail.push(moved(at, dir));
+      facing = dir;
+    }
+    this.looked = saved.looked;
+    if (saved.stage === 'look') return true;
+    this.trail = trail;
+    this.facing = facing;
+    this.cell = trail[trail.length - 1]!;
+    this.steps = trail.length - 1;
+    this.bumps = saved.bumps;
+    this.lightsLeft = saved.lightsLeft;
+    this.seconds = saved.seconds;
+    this.events.emit('restart', {});
+    // Saved during the very last step: the door was as good as reached.
+    this.setPhase(sameCell(this.cell, this.maze.goal) ? 'won' : saved.stage);
+    return true;
   }
 
   result(): GardenResult {
@@ -261,3 +325,5 @@ export class GardenSession {
     this.events.emit('phase', { phase, from });
   }
 }
+
+const letter = (a: Cell, b: Cell): string => DIRS.find((d) => sameCell(moved(a, d), b))![0]!;

@@ -165,7 +165,7 @@ export class App {
   /** Stop the garden being played and offer the way out. */
   pause(): void {
     const game = this.game;
-    if (!game || this.closeScreen || game.session.phase === 'won') return;
+    if (!game || this.closeScreen || game.session.over) return;
     game.paused = true;
     const panel = () => this.show(showPause(this, {
       resume: () => {

@@ -20,6 +20,8 @@ export interface GardenSpec extends MazeOptions {
   moth?: boolean;
   /** How fast it flies, in tiles per second. */
   mothSpeed?: number;
+  /** No starting again: being caught ends it for good. */
+  oneAttempt?: boolean;
   /** One line shown as the garden opens. */
   hint?: string;
 }

@@ -55,3 +55,13 @@ Concept page: https://claude.ai/artifact/9kaHaNXU4kit1tdqaEVfae. Where it leaves
 - A warm ring on the tiles closes in on the spot and is smallest at the moment of landing, so a catch never comes as a surprise.
 - When it lands on you it wraps its wings around you, the garden starts again and it flies home. The maze stays the same.
 - It speeds up from 2.4 to 3.6 tiles per second over the five gardens (`mothSpeed` in the garden's data).
+## Daily maze
+- The garden depends only on the date in the player's own time zone, so it changes at local midnight and needs no server. Changing the generator, the random numbers or `WEEK` in `core/rules/daily.ts` changes everybody's maze; a snapshot test guards one date.
+- The week goes from easy to hard: Monday 25 tiles by day, Tuesday 30, Wednesday rain, Thursday 42, Friday night with the moth, Saturday larger rain, Sunday the full 63 tiles at night.
+- One attempt means no starting again. Bumps never end it, so everyone can still reach the door. Only the moth can: if it lands on you, the day is over with no stars.
+- Leaving, reloading or a closed tab does not cost the attempt. You go on from the same tile with the same lights, and the part of the look you had is not shown again. Rain and the moth begin anew; older prints in a rain garden count as washed away.
+- An attempt begun before midnight belongs to the day it began. Once left, it can't be picked up on the next day.
+- Afterwards the daily opens on your finished walk. Daily stars are kept apart from the campaign's.
+- Prints are drawn over the glass at the end, and glow at night, since they are what the picture is about. In rain gardens the picture shows the whole walk, washed-away prints included.
+- The picture shows the walls, as the page asks, and so gives the maze away. The share panel says so and offers the result in words instead.
+- Sharing uses the system's share sheet where there is one. Elsewhere the picture is saved as a file.
