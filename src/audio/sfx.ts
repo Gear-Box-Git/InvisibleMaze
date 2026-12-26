@@ -1,119 +1,271 @@
+import type { ThemeName } from '../core/spec';
+import { Ambience } from './ambience';
+import { gain, glide, Mixer } from './mixer';
+import { Music } from './music';
+import { DOOR_MOTIF, hertz, SCALE } from './score';
+import { fade, playNote, struck } from './voices';
+
+/** How far ahead notes are written. Longer than any hiccup in the picture. */
+const AHEAD = 0.5;
+
+/** The sounds that follow a garden from moment to moment. */
+export interface Mood {
+  /** The walls are up and being memorised: the music steps back. */
+  looking: boolean;
+  /** 0 calm .. 1 something is after you */
+  tension: number;
+  /** The faint ring of glass while walls can be seen, 0..1 */
+  glass: number;
+  /** The warm hum of the door, 0..1 as you come closer */
+  door: number;
+}
+
+export const CALM: Mood = { looking: false, tension: 0, glass: 0, door: 0 };
+
 /**
- * Small synthesised sounds, no files. Browsers only allow audio after a tap or key press,
- * so call unlock() from one. Everything is silent and harmless before that.
+ * All sound in the game, made in code without files. Browsers only allow audio after a tap or
+ * key press, so call unlock() from one. Everything is silent and harmless before that.
  */
 export class Sfx {
-  private ctx: AudioContext | null = null;
-  private out: GainNode | null = null;
-  private noise: AudioBuffer | null = null;
+  private mixer: Mixer | null = null;
+  private live: AudioContext | null = null;
+  private music: Music | null = null;
+  private ambience: Ambience | null = null;
+  private glassHum: GainNode | null = null;
+  private doorHum: GainNode | null = null;
+  private moodNow = CALM;
+  private moodAt = 0;
   private level = 0.8;
+  private musicLevel = 0.7;
+  private theme: ThemeName = 'day';
 
   unlock(): void {
-    if (this.ctx) {
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
-      return;
+    if (!this.live) {
+      if (typeof AudioContext === 'undefined') return;
+      this.live = new AudioContext({ latencyHint: 'interactive' });
+      this.attach(this.live);
+      setInterval(() => this.pump(), 120);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) void this.live!.suspend();
+        else this.wake();
+      });
     }
-    if (typeof AudioContext === 'undefined') return;
-    this.ctx = new AudioContext();
-    this.out = this.ctx.createGain();
-    this.out.gain.value = this.level;
-    this.out.connect(this.ctx.destination);
-    this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate);
-    const d = this.noise.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.wake();
   }
 
-  /** 0..1 */
+  /** Build everything on this audio context. The game uses unlock(); tools use this to record. */
+  attach(ctx: BaseAudioContext): void {
+    this.mixer = new Mixer(ctx, this.level, this.musicLevel);
+    this.music = new Music(this.mixer);
+    this.music.audible = this.musicLevel > 0;
+    this.ambience = new Ambience(this.mixer);
+    this.glassHum = this.hum([[74, 1], [81, 0.6], [88, 0.35]], 1.004);
+    this.doorHum = this.hum([[50, 1], [57, 0.7], [62, 0.5], [69, 0.2]], 1.003);
+    this.moodNow = CALM;
+    this.scene(this.theme);
+    this.pump();
+  }
+
+  /** Write the notes that are due soon. */
+  pump(): void {
+    if (!this.mixer) return;
+    const now = this.mixer.ctx.currentTime;
+    if (this.moodNow !== CALM && now - this.moodAt > 0.5) this.setMood(CALM);
+    const until = now + AHEAD;
+    this.music!.schedule(until);
+    this.ambience!.schedule(until);
+  }
+
+  /** Effects and surroundings, 0..1 */
   set volume(v: number) {
     this.level = v;
-    if (this.out) this.out.gain.value = v;
+    this.mixer?.setSounds(v);
   }
 
   get volume(): number {
     return this.level;
   }
 
-  step(): void {
-    this.hush(0.05, 900 + Math.random() * 300, 0.16);
-    this.tone(150 + Math.random() * 20, 0.07, 0.1, 'sine', 0, 90);
+  /** 0..1 */
+  set musicVolume(v: number) {
+    this.musicLevel = v;
+    this.mixer?.setMusic(v);
+    if (this.music) this.music.audible = v > 0;
   }
 
-  /** A finger on the rim of a glass. */
-  bump(): void {
-    const f = 640 + Math.random() * 40;
-    this.tone(120, 0.12, 0.22, 'sine', 0, 70);
-    [1, 2.76, 5.4].forEach((k, i) => this.tone(f * k, 1.1 / (i + 1), 0.13 / (i + 1), 'sine'));
-    this.tone(f * 1.006, 1.1, 0.07, 'sine');
+  get musicVolume(): number {
+    return this.musicLevel;
   }
 
-  edge(): void {
-    this.tone(110, 0.09, 0.14, 'sine', 0, 70);
+  // The garden around you
+
+  /** Music, surroundings and the key of the effects. Going on in the same kind of garden does not restart the music. */
+  scene(theme: ThemeName): void {
+    this.theme = theme;
+    this.music?.play(theme);
+    this.ambience?.play(theme);
+  }
+
+  /** Call every frame while a garden is being played. When the calls stop, as in a pause, it all dies down by itself. */
+  mood(m: Mood): void {
+    if (!this.mixer) return;
+    this.moodAt = this.mixer.ctx.currentTime;
+    this.setMood(m);
+  }
+
+  // Effects. `pan` is -1 left .. 1 right.
+
+  step(pan = 0): void {
+    const night = this.theme === 'night';
+    // Two feet for each tile.
+    for (const delay of [0.02, 0.14]) {
+      const k = 0.85 + Math.random() * 0.3;
+      this.hush(0.05, (night ? 620 : 950) * k, night ? 0.13 : 0.19, delay, pan);
+      this.tone(150 * k, 0.07, 0.09, 'sine', delay, 88, pan);
+      if (this.theme === 'rain') this.hush(0.11, 2600 * k, 0.05, delay + 0.01, pan);
+    }
+  }
+
+  /** A finger on the rim of a glass. Long walls ring lower. */
+  bump(tiles = 2, pan = 0): void {
+    const scale = SCALE[this.theme];
+    const f = hertz(scale[Math.max(0, 7 - Math.round(tiles))]!);
+    this.tone(120, 0.12, 0.16, 'sine', 0, 70, pan);
+    this.hush(0.04, 3000, 0.09, 0, pan);
+    [1, 2.76, 5.4].forEach((k, i) => this.tone(f * k, 1.4 / (i + 1), 0.075 / (i + 1), 'sine', 0, undefined, pan));
+    this.tone(f * 1.006, 1.4, 0.045, 'sine', 0, undefined, pan);
+    this.music?.dip(0.5, 0.55);
+  }
+
+  edge(pan = 0): void {
+    this.tone(110, 0.1, 0.17, 'sine', 0, 70, pan);
+    this.hush(0.05, 420, 0.12, 0, pan);
   }
 
   wallsUp(): void {
-    [392, 523, 659, 784].forEach((f, i) => this.tone(f, 0.7, 0.05, 'triangle', i * 0.05));
+    const s = SCALE[this.theme];
+    [0, 2, 3, 5, 7].forEach((n, i) => this.note(s[n]!, 1.1, 0.055, i * 0.055, i * 0.25 - 0.5));
+    this.hush(0.5, 5200, 0.025);
+  }
+
+  /** One for each second left. */
+  tick(left: number): void {
+    const f = left <= 1 ? 880 : 587;
+    this.tone(f, 0.09, 0.1, 'sine');
+    this.tone(f * 3.98, 0.03, 0.03, 'sine');
   }
 
   wallsGone(): void {
-    [784, 587, 392].forEach((f, i) => this.tone(f, 0.45, 0.04, 'sine', i * 0.06));
-    this.hush(0.4, 2400, 0.05);
+    const s = SCALE[this.theme];
+    [7, 5, 2, 0].forEach((n, i) => this.note(s[n]!, 0.7, 0.05, i * 0.07, 0.4 - i * 0.25));
+    this.hush(0.6, 2400, 0.06);
   }
 
   lantern(): void {
-    this.tone(330, 0.9, 0.09, 'triangle', 0, 494);
-    this.tone(988, 0.8, 0.03, 'sine', 0.08);
+    // The match, then the light.
+    this.hush(0.16, 4200, 0.07);
+    this.tone(294, 1, 0.09, 'triangle', 0.05, 440);
+    const s = SCALE[this.theme];
+    this.note(s[5]!, 1, 0.05, 0.1);
+    this.note(s[7]!, 1, 0.035, 0.18);
   }
 
   empty(): void {
-    this.tone(190, 0.12, 0.09, 'triangle');
-    this.tone(150, 0.16, 0.09, 'triangle', 0.1);
+    this.hush(0.05, 2600, 0.06);
+    this.tone(185, 0.12, 0.09, 'triangle', 0.03);
+    this.tone(147, 0.18, 0.09, 'triangle', 0.13);
   }
 
+  /** The door motif, and a chord to walk through the door on. */
   win(): void {
-    [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.9, 0.085, 'triangle', i * 0.1));
+    DOOR_MOTIF.forEach((m, i) => this.note(m, 1.6, 0.1, i * 0.13, i * 0.15 - 0.3));
+    this.note(86, 2, 0.07, 0.7);
+    if (this.mixer) {
+      const { ctx, sounds } = this.mixer;
+      for (const m of [50, 57, 62, 66]) playNote(ctx, sounds, 'pad', hertz(m), ctx.currentTime + 0.25, 1.6, 1.6, 0);
+    }
+    this.hush(1.2, 1500, 0.03, 0.5);
+    this.music?.dip(2.6, 0.12);
   }
 
   star(i: number): void {
-    this.tone([784, 988, 1319][i] ?? 1319, 0.6, 0.09, 'triangle');
+    const m = [86, 90, 93][i] ?? 93;
+    this.note(m, 0.9, 0.08, 0, i * 0.3 - 0.3);
+    this.note(m + 12, 0.4, 0.02, 0.05);
   }
 
   click(): void {
-    this.tone(520, 0.06, 0.06, 'triangle', 0, 640);
+    this.tone(520, 0.06, 0.07, 'triangle', 0, 640);
   }
 
   /** One plucked or bell-like note. `to` glides the pitch. For features to build their own sounds. */
-  tone(freq: number, seconds: number, gain: number, type: OscillatorType = 'sine', delay = 0, to?: number): void {
-    if (!this.ctx || !this.out) return;
-    const t = this.ctx.currentTime + delay;
-    const o = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(freq, t);
-    if (to) o.frequency.exponentialRampToValueAtTime(to, t + seconds);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(gain, t + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
-    o.connect(g).connect(this.out);
-    o.start(t);
-    o.stop(t + seconds + 0.02);
+  tone(freq: number, seconds: number, level: number, type: OscillatorType = 'sine', delay = 0, to?: number, pan = 0): void {
+    const m = this.ready;
+    if (m) struck(m.ctx, this.side(m, pan), type, freq, m.ctx.currentTime + delay, seconds, level, 0.008, to);
   }
 
   /** A breath of filtered noise. */
-  hush(seconds: number, freq: number, gain: number, delay = 0): void {
-    if (!this.ctx || !this.out || !this.noise) return;
-    const t = this.ctx.currentTime + delay;
-    const n = this.ctx.createBufferSource();
-    n.buffer = this.noise;
+  hush(seconds: number, freq: number, level: number, delay = 0, pan = 0): void {
+    const m = this.ready;
+    if (!m) return;
+    const t = m.ctx.currentTime + delay;
+    const n = m.ctx.createBufferSource();
+    n.buffer = m.white;
     n.loop = true;
-    const f = this.ctx.createBiquadFilter();
+    const f = m.ctx.createBiquadFilter();
     f.type = 'bandpass';
     f.frequency.value = freq;
     f.Q.value = 0.8;
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(gain, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
-    n.connect(f).connect(g).connect(this.out);
+    n.connect(f).connect(fade(m.ctx, t, 0.004, seconds, level)).connect(this.side(m, pan));
     n.start(t, Math.random() * 0.5);
     n.stop(t + seconds + 0.02);
+  }
+
+  /** A glass bell from the scale. */
+  private note(midi: number, seconds: number, level: number, delay = 0, pan = 0): void {
+    this.tone(hertz(midi), seconds, level, 'triangle', delay, undefined, pan);
+    this.tone(hertz(midi) * 2.76, seconds * 0.25, level * 0.2, 'sine', delay, undefined, pan);
+  }
+
+  /** Null while the tab is hidden, so that sounds don't pile up and all play on return. */
+  private get ready(): Mixer | null {
+    return this.live && document.hidden ? null : this.mixer;
+  }
+
+  private side(m: Mixer, pan: number): AudioNode {
+    if (!pan) return m.sounds;
+    const p = m.ctx.createStereoPanner();
+    p.pan.value = Math.max(-1, Math.min(1, pan));
+    p.connect(m.sounds);
+    return p;
+  }
+
+  private wake(): void {
+    if (this.live && this.live.state !== 'running' && !document.hidden) this.live.resume().catch(() => {});
+  }
+
+  /** A chord that is always there, turned down. Each note is doubled slightly off, so that it moves. */
+  private hum(notes: [midi: number, part: number][], off: number): GainNode {
+    const { ctx, sounds } = this.mixer!;
+    const out = gain(ctx, 0);
+    out.connect(sounds);
+    for (const [midi, part] of notes)
+      for (const k of [1, off]) {
+        const o = ctx.createOscillator();
+        o.frequency.value = hertz(midi) * k;
+        o.connect(gain(ctx, part / 2)).connect(out);
+        o.start();
+      }
+    return out;
+  }
+
+  private setMood(m: Mood): void {
+    const { ctx } = this.mixer!;
+    const old = this.moodNow;
+    this.moodNow = m;
+    this.music!.tension = m.tension;
+    if (m.looking !== old.looking) this.music!.hushed = m.looking;
+    if (m.glass !== old.glass) glide(this.glassHum!.gain, m.glass * 0.022, ctx.currentTime, 0.12);
+    if (m.door !== old.door) glide(this.doorHum!.gain, m.door * 0.045, ctx.currentTime, 0.12);
   }
 }

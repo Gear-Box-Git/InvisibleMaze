@@ -32,6 +32,7 @@ Concept page: https://claude.ai/artifact/9kaHaNXU4kit1tdqaEVfae. Where it leaves
 - Menus work by arrow keys, Enter and Esc as well as touch and mouse.
 
 ## Mazes and difficulty
+- Each garden's maze is a hand-picked seed. `tools/difficulty.mjs` sends a made-up player with a limited memory through every garden hundreds of times; seeds were chosen so its bumps rise evenly within a chapter and drop a little when a new chapter teaches something new. The first draft had jumps, such as the second night garden being harder than the third.
 - Mazes are carved so that every tile can be reached, and then some dead ends are opened. Opening only removes walls, so every maze stays solvable. Tests check this over 400 random mazes and each campaign garden.
 - Difficulty is mostly the number of turns to remember, more than the number of tiles. Each garden asks for a number of turns, rising from 2 to 10, and the route is never longer than 1.7 times the most direct one.
 - The campaign starts at 3 x 3, smaller than the page's 20 tiles, so the first garden can be held in the head at once. Each chapter ends at the page's size: 20, 35, 48 and 63 tiles.
@@ -45,6 +46,7 @@ Concept page: https://claude.ai/artifact/9kaHaNXU4kit1tdqaEVfae. Where it leaves
 - Prints wash away where the rain falls and are gone after a full shower. At the finish only the prints since the last shower lie under the walls.
 - The rain palette has a weaker sun than before, for the soft shadows in the picture.
 - Rules are in `core/rules/rain.ts`. The shader in `render/rain.ts` repeats the formula of `Showers.level`; change both together.
+
 ## Night gardens and the moth
 - The moth sleeps on a tile chosen from the garden's seed: well away from the start and the door, off the shortest route, and away from the border where there is room. It is seen from the first moment, so you can plan around it.
 - It wakes only for the lantern. It lifts off, flies in a straight line over the walls to the exact spot where the light was, comes down, and stays there. So the next light nearby gives you less time than the first.
@@ -55,6 +57,7 @@ Concept page: https://claude.ai/artifact/9kaHaNXU4kit1tdqaEVfae. Where it leaves
 - A warm ring on the tiles closes in on the spot and is smallest at the moment of landing, so a catch never comes as a surprise.
 - When it lands on you it wraps its wings around you, the garden starts again and it flies home. The maze stays the same.
 - It speeds up from 2.4 to 3.6 tiles per second over the five gardens (`mothSpeed` in the garden's data).
+
 ## Daily maze
 - The garden depends only on the date in the player's own time zone, so it changes at local midnight and needs no server. Changing the generator, the random numbers or `WEEK` in `core/rules/daily.ts` changes everybody's maze; a snapshot test guards one date.
 - The week goes from easy to hard: Monday 25 tiles by day, Tuesday 30, Wednesday rain, Thursday 42, Friday night with the moth, Saturday larger rain, Sunday the full 63 tiles at night.
@@ -65,6 +68,7 @@ Concept page: https://claude.ai/artifact/9kaHaNXU4kit1tdqaEVfae. Where it leaves
 - Prints are drawn over the glass at the end, and glow at night, since they are what the picture is about. In rain gardens the picture shows the whole walk, washed-away prints included.
 - The picture shows the walls, as the page asks, and so gives the maze away. The share panel says so and offers the result in words instead.
 - Sharing uses the system's share sheet where there is one. Elsewhere the picture is saved as a file.
+
 ## Lookout mode
 - Always at night, as in the picture, with no moth, no opening flash and no lantern: the lookout's lamp is the only light. Bumps still ring on both screens.
 - The walker's screen shows the friend on the tower but never the lamp's light or where it points. Otherwise the lookout could lead with the lamp and nobody would need to talk.
@@ -79,3 +83,14 @@ Concept page: https://claude.ai/artifact/9kaHaNXU4kit1tdqaEVfae. Where it leaves
 - Screens find each other through PeerJS's free public server, then talk directly (WebRTC). No server of ours is needed, so the game stays a plain static site. The two players' devices learn each other's network address, as in any direct call. The server can be swapped at build time.
 - No built-in voice: people already have a call or are in the same room.
 - On upright phones the tower stands behind the garden, not beside it, so the tiles stay large.
+
+## Music and sound
+- All sound is made in code, like everything else. The music is written as notes in `src/audio/score.ts` and played live, with small changes each time round.
+- Three pieces share one tune, the rising "door motif" (A D E F#), which also plays when you reach the door. Day is warm (D major), rain wistful (B minor, a slow waltz), night sparse and dark (D minor, over a low drone). This follows the page: calm by day, tense at night.
+- One garden can take minutes, so every piece leaves stretches without a tune. The music does not restart between gardens of the same kind.
+- While the walls are up the music steps back and the glass hums, so that memorising has the stage. One soft tick for each second left.
+- A bump rings the wall like a glass: long walls ring lower. It tells you something, as the page asks of a mistake.
+- After a light in a moth garden there is a heartbeat and trembling strings for 3.6 seconds, about one flight. The moth's own wing beats come from its feature.
+- The door hums softly within four tiles.
+- Two volumes: music (0.7 at first), and everything else (0.8). Sea, wind, birds and crickets belong to the second.
+- A hidden tab goes silent. Showers are heard through the rain feature; the ambience only has wind, sea and far thunder.

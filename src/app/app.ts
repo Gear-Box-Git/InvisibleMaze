@@ -43,7 +43,7 @@ export class App {
   readonly progress = new Progress();
   readonly settings = new Settings((v) => {
     this.sfx.volume = v.sounds;
-    if ('musicVolume' in this.sfx) (this.sfx as { musicVolume: number }).musicVolume = v.music;
+    this.sfx.musicVolume = v.music;
   });
   game: Game | null = null;
   map: GardenMap | null = null;
