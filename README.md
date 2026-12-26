@@ -27,9 +27,10 @@ npm run build    # makes dist/, which runs from any static host
 npm test         # rules and maze tests
 npm run smoke    # plays two gardens in a real browser with key presses
 npm run tour     # saves pictures of each moment in shots/
+node tools/listen.mjs         # records the music and effects to shots/sound/
 node tools/print-mazes.mjs   # prints every maze with its route
 ```
 
-`smoke` and `tour` need Playwright with Chromium.
+`smoke`, `tour` and `listen` need Playwright with Chromium.
 
 The plan is in [docs/PLAN.md](docs/PLAN.md), the choices made in [docs/DECISIONS.md](docs/DECISIONS.md).
