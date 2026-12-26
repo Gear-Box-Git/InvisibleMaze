@@ -121,6 +121,9 @@ button.erase:hover { background: #9c2a18; }
 .tag .row { display: flex; gap: 2px; }
 .tag svg { width: 22px; display: block; }
 .isle:focus-visible .tag { background: var(--sun); color: var(--ink); }
+/* Gold stars would be lost on the yellow label. */
+.isle:focus-visible .tag svg path { stroke: var(--ink); }
+.isle:focus-visible .tag svg path:not([fill='none']) { fill: var(--ink); }
 .isle.shut { cursor: default; }
 .shut .tag { grid-auto-flow: column; align-items: center; background: var(--panel); color: #fff; font-size: 15px; }
 .shut .tag svg { width: 18px; }
@@ -155,6 +158,10 @@ button.erase:hover { background: #9c2a18; }
   .map header { right: calc(env(safe-area-inset-right) + var(--edge)); max-width: none; }
   .tabs { width: calc(100% - 24px); gap: 6px; }
   .tabs button { flex: 1 1 0; min-width: 0; padding: 8px 4px; font-size: 15px; }
+}
+@media (max-aspect-ratio: 1/1) and (pointer: coarse) {
+  /* Above the round buttons, with the full width to itself. */
+  .hint { bottom: calc(env(safe-area-inset-bottom) + var(--edge) + 122px); max-width: calc(100vw - 36px); }
 }
 /* Small phones */
 @media (max-aspect-ratio: 1/1) and (max-height: 740px) {

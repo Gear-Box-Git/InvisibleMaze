@@ -9,9 +9,10 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "smoke": "node tools/smoke.mjs && node tools/smoke-menus.mjs",
+    "smoke": "node tools/smoke.mjs && node tools/smoke-menus.mjs && node tools/smoke-rain.mjs && node tools/daily.mjs",
     "lookout": "node tools/lookout.mjs",
-    "tour": "node tools/tour.mjs && node tools/tour-phone.mjs"
+    "tour": "node tools/tour.mjs && node tools/tour-phone.mjs",
+    "campaign": "node tools/campaign.mjs"
   },
   "dependencies": {
     "@fontsource/fredoka": "^6.0.0",

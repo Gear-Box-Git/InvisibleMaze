@@ -4,7 +4,7 @@ import { openGame } from './harness.mjs';
 const g = await openGame({ width: 390, height: 844, touch: true });
 await g.step(1.5);
 await g.shot('phone-title');
-await g.page.getByRole('button', { name: 'Play' }).tap();
+await g.page.getByRole('button', { name: 'Play', exact: true }).tap();
 await g.step(2);
 await g.shot('phone-first');
 await g.go('night-5');

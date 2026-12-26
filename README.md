@@ -38,11 +38,14 @@ Devices are introduced by the free public PeerJS server and then talk to each ot
 
 ```
 npm test         # rules and maze tests
-npm run smoke    # plays two gardens and goes through the menus in a real browser
+npm run smoke    # plays gardens, menus, rain and the daily maze in a real browser
+npm run campaign # plays all 19 gardens from an empty save
 npm run lookout  # plays the two-player mode on several screens
 npm run tour     # saves pictures of each moment in shots/
 node tools/listen.mjs         # records the music and effects to shots/sound/
 node tools/print-mazes.mjs   # prints every maze with its route
+node tools/difficulty.mjs    # compares how hard the gardens are
+node tools/monkey.mjs 1      # presses things at random for a minute
 ```
 
 `smoke`, `tour` and `listen` need Playwright with Chromium.

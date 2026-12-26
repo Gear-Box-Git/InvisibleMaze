@@ -98,7 +98,8 @@ export class App {
   gardenMap(chapter: Chapter = chapterOf(CHAPTERS, this.current.id)!): void {
     this.show(null);
     this.clear();
-    this.stage.shift(0, 0);
+    // On a phone on its side the lowest label would sit under the chapter buttons.
+    this.stage.shift(0, innerHeight <= 480 ? -0.06 : 0);
     this.ui.dataset.theme = chapter.gardens[0]!.theme;
     this.map = new GardenMap(this.stage, chapter, {
       open: (g) => this.isOpen(g),
@@ -224,7 +225,7 @@ export class App {
 
   /** Fit the garden in the space next to the title panel: right of it on wide screens, above it on tall ones. */
   private beside({ width, height }: GardenSpec): void {
-    if (innerWidth <= innerHeight) return this.stage.shift(0, -0.14);
+    if (innerWidth <= innerHeight) return this.stage.shift(0, -0.21);
     this.stage.shift(0, 0);
     // The panel takes a larger share of a phone on its side.
     const reach = innerHeight <= 480 ? width * 0.8 + 2.4 : width * 0.55 + 1;
