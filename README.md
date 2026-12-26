@@ -12,6 +12,19 @@ npm run dev      # then open the address it prints
 npm run build    # makes dist/, which runs from any static host
 ```
 
+## Make the Windows program
+
+```
+npm run windows
+```
+
+makes two files in `desktop/out/`, on Windows, Mac or Linux:
+
+- `InvisibleMaze.exe`: one file, nothing to install. It unpacks itself each time, so it opens a little slowly.
+- `InvisibleMaze-windows.zip`: a folder with `Invisible Maze.exe` in it, which opens faster. Unzip it before playing.
+
+Both keep stars in the same place, `%APPDATA%\Invisible Maze`. The files are not signed, so Windows warns the first time: choose "More info", then "Run anyway". F11 is full screen. Open the program a second time for a second window.
+
 ## Play
 
 | | Keyboard | Touch |

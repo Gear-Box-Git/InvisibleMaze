@@ -94,3 +94,11 @@ Concept page: https://claude.ai/artifact/9kaHaNXU4kit1tdqaEVfae. Where it leaves
 - The door hums softly within four tiles.
 - Two volumes: music (0.7 at first), and everything else (0.8). Sea, wind, birds and crickets belong to the second.
 - A hidden tab goes silent. Showers are heard through the rain feature; the ambience only has wind, sea and far thunder.
+
+## Windows program
+- Electron, so everyone gets the same browser engine the game is tested in. The price is size: over 100 MB.
+- It lives in `desktop/` with its own `package.json`, so playing and building the web game does not download it.
+- The game is served inside the program from `app://game`, a real origin. Opened as plain files, browsers block its modules.
+- Opening it again adds a window to the running program, because only windows of one program can find each other offline.
+- Checked by playing the packaged game in Electron on Linux. Under Wine 9 both files start, but Wine cannot open any Electron window, even an empty one.
+- A program has no address to send, so lookout mode offers the code instead of a link.

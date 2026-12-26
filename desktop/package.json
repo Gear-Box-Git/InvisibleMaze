@@ -1,0 +1,27 @@
+{
+  "name": "invisible-maze-desktop",
+  "productName": "Invisible Maze",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Invisible Maze",
+  "author": "Invisible Maze",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "publish": null,
+    "appId": "invisiblemaze.game",
+    "files": ["main.cjs", "game/**"],
+    "electronLanguages": ["en-US"],
+    "directories": { "output": "out" },
+    "win": { "target": ["portable", "zip"], "icon": "build/icon.png" },
+    "portable": { "artifactName": "InvisibleMaze.exe", "splashImage": "build/splash.bmp" },
+    "artifactName": "InvisibleMaze-windows.${ext}"
+  }
+}

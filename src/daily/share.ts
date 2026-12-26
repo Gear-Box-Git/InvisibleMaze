@@ -65,7 +65,8 @@ export function showShare(app: App, day: string, r: GardenResult): () => void {
         h('a', { href: url, download: file.name }).click();
         status.textContent = 'Saved with your downloads.';
       };
-      const canShare = !!navigator.canShare?.({ files: [file] });
+      // The Windows program can't be relied on to have a share sheet that works.
+      const canShare = location.protocol.startsWith('http') && !!navigator.canShare?.({ files: [file] });
       const saveButton = button('Save picture', save, !canShare);
       actions.prepend(saveButton);
       if (!canShare) return saveButton.focus();

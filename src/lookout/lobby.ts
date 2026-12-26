@@ -52,7 +52,11 @@ function hosting(app: App, walker: Side): void {
   url.searchParams.set('lookout', code);
   const status = h('p.status', { role: 'status' }, 'Waiting for your friend.');
   const here = /^(localhost|127\.|\[::1\])/.test(location.hostname);
-  const share = button(app, 'share' in navigator ? 'Send the link' : 'Copy the link', () => void sendLink(url.href, share), true);
+  // The Windows program has no address a friend could open, so there the code is all there is to pass on.
+  const linked = location.protocol.startsWith('http');
+  const share = linked
+    ? button(app, 'share' in navigator ? 'Send the link' : 'Copy the link', () => void sendLink(url.href, share), true)
+    : button(app, 'Copy the code', () => void copyCode(code, share), true);
   let play: LookoutPlay | null = null;
   link.events.on('trouble', ({ what }) => (status.textContent = what ? TROUBLE[what] : 'Waiting for your friend.'));
   link.events.on('joined', () => {
@@ -62,7 +66,7 @@ function hosting(app: App, walker: Side): void {
   });
   const close = panel(app, () => lobby(app),
     h('h2', {}, walker === 'guest' ? 'You are the lookout' : 'You are the walker'),
-    h('p', {}, 'Your friend chooses “Play with a friend” and types this code, or opens your link.'),
+    h('p', {}, `Your friend chooses “Play with a friend” and types this code${linked ? ', or opens your link' : ''}.`),
     h('div.code', { 'aria-label': `Code ${[...code].join(' ')}` }, code),
     status,
     here && h('p.small', {}, 'The link only opens on this computer. On another device, open the game there and type the code.'),
@@ -111,6 +115,15 @@ function sharing(app: App): void {
     h('p', {}, 'No peeking.'),
     h('div.actions', {}, button(app, 'Start', () => new LookoutPlay(app, null).start('host'), true), button(app, 'Back', () => lobby(app))),
   ));
+}
+
+async function copyCode(code: string, label: HTMLElement): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(code);
+    label.textContent = 'Code copied';
+  } catch {
+    label.textContent = 'Read the code out instead';
+  }
 }
 
 async function sendLink(url: string, label: HTMLElement): Promise<void> {

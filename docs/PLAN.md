@@ -61,4 +61,5 @@ It runs on `app.playOwn` with `input: false`, `tick` and `restart`.
 | Menus, map, progress | `ui/`, `render/gardenMap.ts`, `core/campaign.ts`, `app/` | `tools/smoke-menus.mjs` |
 | Daily maze | `daily/`, `core/rules/daily.ts` | `tools/daily.mjs` |
 | Music and sound | `audio/`, `features/soundscape.ts` | `tools/listen.mjs` |
+| Windows program | `desktop/`, `tools/windows.mjs` | `npm run windows` |
 | Whole campaign | `content/` | `tools/campaign.mjs`, `tools/difficulty.mjs` |
