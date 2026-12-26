@@ -3,7 +3,7 @@ import { Rng } from '../core/rng';
 import { roundedBox } from './geometry';
 import { SUN, type Theme } from './themes';
 
-const SEA_LEVEL = -1;
+export const SEA_LEVEL = -1;
 
 /** Rock islands measured from the concept picture of the 9 x 7 garden. s: rock size, t: tree height, 0 for none. */
 const ISLANDS = [
@@ -117,7 +117,7 @@ export function buildWorld(width: number, height: number, theme: Theme): THREE.G
   return root;
 }
 
-function rockGeometry(rng: Rng): THREE.BufferGeometry {
+export function rockGeometry(rng: Rng): THREE.BufferGeometry {
   const geo = new THREE.IcosahedronGeometry(1, 2);
   const pos = geo.attributes.position as THREE.BufferAttribute;
   const bumps = Array.from({ length: 9 }, () => ({
@@ -138,14 +138,14 @@ function rockGeometry(rng: Rng): THREE.BufferGeometry {
   return geo;
 }
 
-function treeGeometry(h: number): THREE.BufferGeometry {
+export function treeGeometry(h: number): THREE.BufferGeometry {
   const profile = [
     [0.001, 0], [0.2, 0.03], [0.33, 0.1], [0.36, 0.2], [0.34, 0.36], [0.27, 0.58], [0.16, 0.8], [0.06, 0.95], [0.001, 1],
   ];
   return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r!, y! * h)), 11);
 }
 
-function buildSea(theme: Theme, mid: THREE.Vector3): THREE.Mesh {
+export function buildSea(theme: Theme, mid: THREE.Vector3): THREE.Mesh {
   const mat = new THREE.MeshLambertMaterial({ color: '#ffffff' });
   mat.onBeforeCompile = (s) => {
     s.uniforms.uNear = { value: new THREE.Color(theme.sea) };

@@ -15,6 +15,12 @@ const RESULT_DELAY = 1.9;
 export interface GameHandlers {
   onFinished(result: GardenResult): void;
   onMenu(): void;
+  /** false: one attempt only. Default true. */
+  canRestart?: boolean;
+  /** false: arrows, swipes and Space do not reach the walker. */
+  input?: boolean;
+  /** Replaces starting the garden again, for a game that has to ask someone first. */
+  restart?(): void;
 }
 
 /** One garden being played: rules, picture, features, HUD, sound and input, wired together. */
@@ -22,21 +28,24 @@ export class Game {
   readonly session: GardenSession;
   readonly view: GardenView;
   readonly hud: Hud;
-  paused = false;
-  private input: Input;
+  readonly input: Input;
+  readonly canRestart: boolean;
+  private stopped = false;
   private features: FeatureInstance[];
   private unbindSounds: () => void;
   private reported = false;
 
   constructor(readonly spec: GardenSpec, stage: Stage, sfx: Sfx, uiRoot: HTMLElement, private handlers: GameHandlers) {
+    this.canRestart = handlers.canRestart !== false;
     this.session = new GardenSession(spec);
     this.view = new GardenView(stage, this.session);
     this.hud = new Hud(uiRoot, this.session, {
       onLantern: () => this.session.raiseLantern(),
-      onRestart: () => this.restart(),
+      onRestart: this.canRestart ? () => this.restart() : undefined,
       onMenu: () => handlers.onMenu(),
     });
     this.input = new Input(this.session, stage, {
+      walk: handlers.input,
       onRestart: () => this.restart(),
       onMenu: () => handlers.onMenu(),
     });
@@ -45,9 +54,22 @@ export class Game {
     this.features = FEATURES.filter((f) => f.applies(spec)).map((f) => f.start(ctx));
   }
 
+  get paused(): boolean {
+    return this.stopped;
+  }
+
+  /** While paused the walls are out of sight, so a pause can't be used to study them. */
+  set paused(v: boolean) {
+    this.stopped = v;
+    this.input.enabled = !v;
+    this.hud.visible = !v;
+    this.view.walls.root.visible = !v;
+  }
+
   restart(): void {
-    if (this.paused || this.session.phase === 'won' || this.session.phase === 'ready') return;
-    this.session.restart();
+    if (!this.canRestart || this.paused || this.session.phase === 'won' || this.session.phase === 'ready') return;
+    if (this.handlers.restart) this.handlers.restart();
+    else this.session.restart();
   }
 
   update(dt: number): void {

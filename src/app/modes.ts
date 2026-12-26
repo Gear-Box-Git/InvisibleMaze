@@ -5,6 +5,8 @@ export interface Mode {
   id: string;
   label: string;
   open(app: App): void;
+  /** Start straight from a link, such as an invitation. Returns true if the address was for this mode. */
+  openFromUrl?(app: App, params: URLSearchParams): boolean;
 }
 
 /** One line per mode, so the daily maze and the lookout can be added without touching the title screen. */

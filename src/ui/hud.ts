@@ -4,7 +4,8 @@ import { lanternIcon, menuIcon, restartIcon } from './icons';
 
 export interface HudActions {
   onLantern(): void;
-  onRestart(): void;
+  /** Left out when there is only one attempt. */
+  onRestart?(): void;
   onMenu(): void;
 }
 
@@ -41,7 +42,7 @@ export class Hud {
       this.title,
       this.hint,
       h('div.hud-buttons', {},
-        h('button.round', { type: 'button', 'aria-label': 'Start this garden again', title: 'Start again (R)', html: restartIcon, onclick: press(actions.onRestart) }),
+        actions.onRestart && h('button.round', { type: 'button', 'aria-label': 'Start this garden again', title: 'Start again (R)', html: restartIcon, onclick: press(actions.onRestart) }),
         h('button.round', { type: 'button', 'aria-label': 'Menu', title: 'Menu (Esc)', html: menuIcon, onclick: press(actions.onMenu) }),
       ),
       this.bigLantern,

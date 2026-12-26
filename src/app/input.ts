@@ -14,12 +14,15 @@ const HOLD = 0.3;
 const SWIPE = 26;
 
 export interface InputActions {
+  /** false: only R and Esc work, because someone or something else moves the walker. */
+  walk?: boolean;
   onRestart(): void;
   onMenu(): void;
 }
 
 /** Keyboard, swipe and tap for one garden. */
 export class Input {
+  private on = true;
   private held: { dir: Dir; time: number; source: string } | null = null;
   private touch: { id: number; x: number; y: number; swiped: boolean } | null = null;
   private stop = new AbortController();
@@ -28,9 +31,10 @@ export class Input {
   constructor(private session: GardenSession, private stage: Stage, actions: InputActions) {
     const opts = { signal: this.stop.signal };
     addEventListener('keydown', (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!this.on || e.ctrlKey || e.metaKey || e.altKey) return;
       const onButton = e.target instanceof HTMLButtonElement;
       const dir = KEYS[e.code];
+      if (actions.walk === false && (dir || e.code === 'Space')) return;
       if (dir) {
         e.preventDefault();
         if (!e.repeat) this.press(dir, e.code);
@@ -45,7 +49,7 @@ export class Input {
 
     const c = stage.canvas;
     c.addEventListener('pointerdown', (e) => {
-      if (this.touch) return;
+      if (!this.on || this.touch || actions.walk === false) return;
       this.touch = { id: e.pointerId, x: e.clientX, y: e.clientY, swiped: false };
       try {
         c.setPointerCapture(e.pointerId);
@@ -79,6 +83,12 @@ export class Input {
 
     // Never walk into the same wall twice from one long press.
     this.off = session.events.on('bump', () => (this.held = null));
+  }
+
+  /** Off while a screen is over the garden. */
+  set enabled(v: boolean) {
+    this.on = v;
+    this.held = this.touch = null;
   }
 
   update(dt: number): void {

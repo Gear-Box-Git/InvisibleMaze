@@ -21,6 +21,16 @@ Concept page: https://claude.ai/artifact/9kaHaNXU4kit1tdqaEVfae. Where it leaves
 - Starting again gives the same maze, a new look, a full lantern and a clean run.
 - A star once earned is kept, so the three can be collected over several tries.
 
+## Menus and progress
+- The garden map is made of the same shapes as the gardens: small islands joined by stepping stones, one chapter at a time, in that chapter's colours. The walker stands on the garden to go on with. Closed gardens are bare stone, with no tiles and no door.
+- Finishing a garden opens the next two. One hard garden can be left for later, and there is always an open garden to play. The first garden of a chapter follows the same rule, so chapters open by themselves.
+- "Continue" goes to the garden played last if it is unfinished, then the next unfinished one, then any that were skipped.
+- Pausing hides and blurs the garden, so it can't be used to study the walls. The look carries on where it stopped. The game also pauses when its tab is hidden, in campaign gardens only.
+- How it works shows real gardens being played by script, so it always matches the game, rain and moth included.
+- Stars and settings are saved in the browser, under separate names. Saving adds to what another tab has saved. A damaged save counts as empty instead of stopping the game.
+- Erasing stars asks first, and is offered from the title screen only. It leaves the daily maze's own save alone.
+- Menus work by arrow keys, Enter and Esc as well as touch and mouse.
+
 ## Mazes and difficulty
 - Mazes are carved so that every tile can be reached, and then some dead ends are opened. Opening only removes walls, so every maze stays solvable. Tests check this over 400 random mazes and each campaign garden.
 - Difficulty is mostly the number of turns to remember, more than the number of tiles. Each garden asks for a number of turns, rising from 2 to 10, and the route is never longer than 1.7 times the most direct one.
