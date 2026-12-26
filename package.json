@@ -10,15 +10,18 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "smoke": "node tools/smoke.mjs && node tools/smoke-menus.mjs",
+    "lookout": "node tools/lookout.mjs",
     "tour": "node tools/tour.mjs && node tools/tour-phone.mjs"
   },
   "dependencies": {
     "@fontsource/fredoka": "^6.0.0",
     "@fontsource/nunito-sans": "^6.0.0",
+    "peerjs": "^1.5.5",
     "three": "^0.188.0"
   },
   "devDependencies": {
     "@types/three": "^0.188.0",
+    "peer": "^1.0.2",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

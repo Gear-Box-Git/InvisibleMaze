@@ -65,3 +65,17 @@ Concept page: https://claude.ai/artifact/9kaHaNXU4kit1tdqaEVfae. Where it leaves
 - Prints are drawn over the glass at the end, and glow at night, since they are what the picture is about. In rain gardens the picture shows the whole walk, washed-away prints included.
 - The picture shows the walls, as the page asks, and so gives the maze away. The share panel says so and offers the result in words instead.
 - Sharing uses the system's share sheet where there is one. Elsewhere the picture is saved as a file.
+## Lookout mode
+- Always at night, as in the picture, with no moth, no opening flash and no lantern: the lookout's lamp is the only light. Bumps still ring on both screens.
+- The walker's screen shows the friend on the tower but never the lamp's light or where it points. Otherwise the lookout could lead with the lamp and nobody would need to talk.
+- Both screens use the same camera, so "left" means the same to both.
+- The circle is 1.8 tiles in radius in the first garden and 2.6 in the biggest, so it never shows a whole garden. The lamp has a little weight.
+- Six sizes, from 4 x 4 to 9 x 7 tiles, then the biggest again with new mazes. Every garden is new. Progress is not saved, since each pair starts together.
+- Stars: reached the door, never bumped, never stood on a tile twice. The third replaces the lantern star and rewards clear directions.
+- After a garden either player can go on, swap places or play it again.
+- If a screen drops out, the other waits with the code showing, and the same garden begins again when they are back. A third screen is turned away.
+- "Two people in one room" also works on one screen: the walker shuts their eyes. On touch screens the walker gets a pad where one swipe is always one tile, and the phone buzzes on a bump where it can.
+- Five-letter codes without vowels: easy to say, no accidental words.
+- Screens find each other through PeerJS's free public server, then talk directly (WebRTC). No server of ours is needed, so the game stays a plain static site. The two players' devices learn each other's network address, as in any direct call. The server can be swapped at build time.
+- No built-in voice: people already have a call or are in the same room.
+- On upright phones the tower stands behind the garden, not beside it, so the tiles stay large.
