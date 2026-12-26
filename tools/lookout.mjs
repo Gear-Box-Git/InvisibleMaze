@@ -96,6 +96,13 @@ const again = await same(b);
 assert.equal(again.steps, 0);
 assert.equal((await see(a)).walls, 1);
 
+// A pause on the lookout's screen misses nothing.
+await a.keyboard.press('Escape');
+await walk(b, 1);
+await b.waitForTimeout(150);
+await press(a, 'Carry on');
+assert.equal((await same(b)).steps, 1);
+
 // To the door, then swap places from the guest's screen.
 await walk(b);
 await b.waitForTimeout(200);
@@ -191,6 +198,15 @@ await a.keyboard.press(dir);
 await step(a, 1);
 assert.equal((await see(a)).steps, 1);
 await shot(a, 'lookout-shared');
+// Paused: arrows choose buttons and the walker stands still.
+await a.keyboard.press('Escape');
+await a.getByText('Paused').waitFor();
+await a.keyboard.press('ArrowDown');
+await step(a, 1);
+await a.keyboard.press('Escape');
+await step(a, 1);
+assert.equal((await see(a)).steps, 1);
+assert.equal((await see(a)).bumps, 0);
 
 // 4. One phone, with the pad.
 const phone = await screen('', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
@@ -212,9 +228,10 @@ const swipe = await phone.evaluate(() => {
   for (let i = 1; i <= 8; i++) fire('pointermove', x + dx * i * 12, y + dy * i * 12);
   fire('pointerup', x, y);
   window.maze.step(1);
-  return s.steps;
+  return [s.steps, s.facing];
 });
-assert.equal(swipe, 1, 'one swipe is one tile');
+assert.equal(swipe[0], 1, 'one swipe is one tile');
+assert.ok(['right', 'up'].includes(swipe[1]), 'and nothing after it');
 await shot(phone, 'lookout-phone');
 console.log('one screen: ok');
 }

@@ -11,6 +11,9 @@ await g.go();
 
 // Garden map: closed gardens say how to get in, open ones start.
 await page.keyboard.press('ArrowDown');
+assert.doesNotMatch(await page.evaluate(() => document.activeElement.textContent), /^Continue/);
+// Which button is below depends on how many other ways to play there are.
+await page.getByRole('button', { name: 'Garden map' }).focus();
 await page.keyboard.press('Enter');
 const isle = (name) => page.getByRole('button', { name });
 await isle('Two corners, 3 of 3 stars').waitFor();

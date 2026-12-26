@@ -29,7 +29,7 @@ export function lobby(app: App): void {
       field.focus();
     }
   };
-  app.show(panel(app,
+  app.show(panel(app, () => app.title(),
     h('h2', {}, 'One looks, one walks'),
     h('p', {}, 'The lookout sees walls only where the lamp shines. The walker sees an empty floor. You have to talk.'),
     h('h3', {}, 'On two screens'),
@@ -60,7 +60,7 @@ function hosting(app: App, walker: Side): void {
     play = new LookoutPlay(app, link);
     play.start(walker);
   });
-  const close = panel(app,
+  const close = panel(app, () => lobby(app),
     h('h2', {}, walker === 'guest' ? 'You are the lookout' : 'You are the walker'),
     h('p', {}, 'Your friend chooses “Play with a friend” and types this code, or opens your link.'),
     h('div.code', { 'aria-label': `Code ${[...code].join(' ')}` }, code),
@@ -82,15 +82,16 @@ export function joining(app: App, code: string): void {
   link.events.on('trouble', ({ what }) => (status.textContent = what ? TROUBLE[what] : 'Found them.'));
   // The garden itself opens when the host says which one.
   link.events.on('joined', () => (play ??= new LookoutPlay(app, link)));
-  const close = panel(app,
+  const cancel = () => {
+    forgetAddress();
+    play = null;
+    lobby(app);
+  };
+  const close = panel(app, cancel,
     h('h2', {}, 'Joining'),
     h('div.code', {}, code),
     status,
-    h('div.actions', {}, button(app, 'Cancel', () => {
-      forgetAddress();
-      play = null;
-      lobby(app);
-    })),
+    h('div.actions', {}, button(app, 'Cancel', cancel)),
   );
   app.show(() => {
     close();
@@ -100,7 +101,7 @@ export function joining(app: App, code: string): void {
 
 function sharing(app: App): void {
   const touch = matchMedia('(pointer: coarse)').matches;
-  app.show(panel(app,
+  app.show(panel(app, () => lobby(app),
     h('h2', {}, 'Two people, one screen'),
     h('ul.how', {},
       h('li', {}, h('b', {}, 'Walker: '), touch

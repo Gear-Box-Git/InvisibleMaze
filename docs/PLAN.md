@@ -44,7 +44,7 @@ A new way to play is one entry in `src/app/modes.ts`; the title screen lists it,
 ### Lookout mode
 `src/lookout/`: `lobby.ts` (choosing, codes), `link.ts` (joins two screens), `play.ts` (runs the gardens), `tower.ts` (tower and beam), `controls.ts` (lamp, shared screen), `screens.ts`. The walker's screen runs the rules and sends each attempted step; the lookout's screen replays them in its own copy (`Replay` in `core/rules/lookout.ts`). If a rule in `session.ts` or `maze.ts` changes, raise `VERSION` in `link.ts`.
 
-It needs `app.playOwn`, `app.show`, `app.makeRoom` and `Mode.openFromUrl`, plus `input: false`, `tick` and `restart` on the game. The menus piece builds the same calls; where the two differ, keep the menus version.
+It runs on `app.playOwn` with `input: false`, `tick` and `restart`.
 
 ### Seeing what you made
 `tools/harness.mjs` opens the game with the clock stopped, steps it, plays it and takes pictures. `?garden=night-3` opens one garden directly.
@@ -71,9 +71,7 @@ Each piece owns the files named. Outside them, keep changes small.
 | Piece | Builds | Owns |
 |---|---|---|
 | B. Moth | Sleeping moth, flight to the light, landing on the walker, night tuning | `features/moth.ts`, `render/moth.ts`, `core/rules/moth.ts`, `content/chapters/night.ts` |
-| C. Lookout | Tower, blue walker, lamp beam, two screens (join by code or link), one-room play | `features/lookout.ts`, `src/lookout/`, one line in `app/modes.ts` |
 | C. Lookout | Tower, blue walker, lamp beam, two screens (join by code or link), one-room play | `core/rules/lookout.ts`, `src/lookout/`, one line in `app/modes.ts` |
-| D. Menus and progress | Garden map with stars, chapter unlocking, pause, settings, how to play | `ui/screens/`, `ui/style.css`, `app/app.ts`, `app/progress.ts` |
 | E. Daily maze | Same garden for everyone by date, one attempt, share picture of prints over walls | `src/daily/`, one line in `app/modes.ts` |
 | D. Menus and progress | Garden map with stars, chapter unlocking, pause, settings, how to play | `ui/screens/`, `ui/style.css`, `app/app.ts`, `app/progress.ts` |
 | F. Sound | Music and ambience for day, rain and night, richer effects, volume control | `src/audio/` |

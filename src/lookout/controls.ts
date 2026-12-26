@@ -28,12 +28,13 @@ export class LampControl {
   private held = new Set<Dir>();
   private stop = new AbortController();
 
-  constructor(stage: Stage, private width: number, private height: number, useKeys: boolean) {
+  constructor(stage: Stage, private width: number, private height: number, private active: () => boolean, useKeys: boolean) {
     this.x = this.toX = 0.5;
     this.z = this.toZ = -0.5;
     const opts = { signal: this.stop.signal };
     const c = stage.canvas;
     const point = (e: PointerEvent) => {
+      if (!active()) return;
       const p = stage.screenToFloor(e.clientX, e.clientY - (e.pointerType === 'touch' ? FINGER_LIFT : 0));
       if (p) this.point(p.x, p.z);
     };
@@ -42,7 +43,7 @@ export class LampControl {
     if (!useKeys) return;
     addEventListener('keydown', (e) => {
       const dir = WALK_KEYS[e.code];
-      if (!dir || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!dir || !active() || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();
       this.held.add(dir);
     }, opts);
@@ -59,6 +60,7 @@ export class LampControl {
   }
 
   update(dt: number): void {
+    if (!this.active()) this.held.clear();
     const on = (d: Dir) => Number(this.held.has(d));
     if (this.held.size) {
       const step = KEY_SPEED * dt;
@@ -75,12 +77,12 @@ export class LampControl {
 }
 
 /** Sharing one screen: the walker's keys and, on touch screens, a pad to swipe on with closed eyes. */
-export function sharedWalk(ui: HTMLElement, session: GardenSession): () => void {
+export function sharedWalk(ui: HTMLElement, session: GardenSession, active: () => boolean): () => void {
   const stop = new AbortController();
   const opts = { signal: stop.signal };
   addEventListener('keydown', (e) => {
     const dir = WALK_KEYS[e.code];
-    if (!dir || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!dir || !active() || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
     if (!e.repeat) session.move(dir);
   }, opts);
@@ -88,9 +90,9 @@ export function sharedWalk(ui: HTMLElement, session: GardenSession): () => void 
   let pad: HTMLElement | null = null;
   if (matchMedia('(any-pointer: coarse)').matches) {
     pad = h('div.walk-pad', { 'aria-label': 'Walker: swipe here' }, 'Walker swipes here');
-    let from: { id: number; x: number; y: number } | null = null;
+    let from: { id: number; x: number; y: number; done?: true } | null = null;
     pad.addEventListener('pointerdown', (e) => {
-      if (from) return;
+      if (from || !active()) return;
       from = { id: e.pointerId, x: e.clientX, y: e.clientY };
       try {
         pad?.setPointerCapture(e.pointerId);
@@ -99,13 +101,13 @@ export function sharedWalk(ui: HTMLElement, session: GardenSession): () => void 
       }
     }, opts);
     pad.addEventListener('pointermove', (e) => {
-      if (!from || e.pointerId !== from.id) return;
+      if (!from || from.done || e.pointerId !== from.id) return;
       const dx = e.clientX - from.x;
       const dy = e.clientY - from.y;
       if (Math.hypot(dx, dy) < SWIPE) return;
       session.move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy < 0 ? 'up' : 'down');
       // One swipe, one tile: with closed eyes a longer drag must not count twice.
-      from = { id: e.pointerId, x: NaN, y: NaN };
+      from.done = true;
     }, opts);
     const up = (e: PointerEvent) => {
       if (e.pointerId === from?.id) from = null;
