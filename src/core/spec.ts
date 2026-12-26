@@ -15,6 +15,8 @@ export interface GardenSpec extends MazeOptions {
   rain?: boolean;
   /** A moth sleeps here and flies to the lantern's light. */
   moth?: boolean;
+  /** How fast it flies, in tiles per second. */
+  mothSpeed?: number;
   /** One line shown as the garden opens. */
   hint?: string;
 }
