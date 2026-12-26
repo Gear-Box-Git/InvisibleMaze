@@ -35,3 +35,13 @@ Concept page: https://claude.ai/artifact/9kaHaNXU4kit1tdqaEVfae. Where it leaves
 - Prints wash away where the rain falls and are gone after a full shower. At the finish only the prints since the last shower lie under the walls.
 - The rain palette has a weaker sun than before, for the soft shadows in the picture.
 - Rules are in `core/rules/rain.ts`. The shader in `render/rain.ts` repeats the formula of `Showers.level`; change both together.
+## Night gardens and the moth
+- The moth sleeps on a tile chosen from the garden's seed: well away from the start and the door, off the shortest route, and away from the border where there is room. It is seen from the first moment, so you can plan around it.
+- It wakes only for the lantern. It lifts off, flies in a straight line over the walls to the exact spot where the light was, comes down, and stays there. So the next light nearby gives you less time than the first.
+- Leaving the lit tile is enough. It catches you within 0.95 tiles of the light, measured when it lands and at no other moment. A wider reach was tried and dropped, because it caught players who had walked round a wall and were three steps away.
+- Even when the moth already sits on your tile, or is in the air right above it, there are 1.6 seconds: the full second of light, a step, and a moment to spare. Tests check this for every tile of every night garden.
+- A new light in mid-flight turns it round, so a light can also lead it away.
+- A sleeping moth is harmless. Walk under it and it lifts up and settles again behind you. If it blocked the way, a light raised in a corridor could make a garden unsolvable.
+- A warm ring on the tiles closes in on the spot and is smallest at the moment of landing, so a catch never comes as a surprise.
+- When it lands on you it wraps its wings around you, the garden starts again and it flies home. The maze stays the same.
+- It speeds up from 2.4 to 3.6 tiles per second over the five gardens (`mothSpeed` in the garden's data).

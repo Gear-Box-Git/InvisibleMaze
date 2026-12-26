@@ -39,6 +39,7 @@ A new way to play is one entry in `src/app/modes.ts`; the title screen lists it.
 ## Done
 - Look, walk, bump, footprints, door, result with three stars
 - Lantern
+- Night gardens with the moth (`node tools/tour-moth.mjs` takes its pictures)
 - Day, rain and night palettes
 - Keyboard, swipe and tap
 - First steps and Courtyard chapters; Night has its mazes but not its feature
