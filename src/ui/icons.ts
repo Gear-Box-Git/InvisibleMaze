@@ -15,3 +15,5 @@ const line = (d: string): string =>
 
 export const restartIcon = line('M5 12a7 7 0 1 0 2.2-5.1M7 3v4.2h4.2');
 export const menuIcon = line('M5 7h14M5 12h14M5 17h14');
+export const backIcon = line('M14.5 5.5L8 12l6.5 6.5');
+export const lockIcon = line('M7 11h10v8H7zM9 11V8a3 3 0 0 1 6 0v3');

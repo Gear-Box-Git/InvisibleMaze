@@ -19,13 +19,14 @@ npm run build    # makes dist/, which runs from any static host
 | Walk | Arrow keys or WASD, hold to keep going | Swipe, hold to keep going, or tap towards a tile |
 | Lantern | Space | Lantern button |
 | Start again | R | Round arrow |
-| Menu | Esc | Menu button |
+| Pause | Esc | Menu button |
+| Menus | Arrow keys, Enter, Esc to go back | Tap |
 
 ## Check it
 
 ```
 npm test         # rules and maze tests
-npm run smoke    # plays two gardens in a real browser with key presses
+npm run smoke    # plays two gardens and goes through the menus in a real browser
 npm run tour     # saves pictures of each moment in shots/
 node tools/print-mazes.mjs   # prints every maze with its route
 ```
