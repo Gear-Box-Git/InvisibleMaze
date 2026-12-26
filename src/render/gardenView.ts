@@ -1,0 +1,104 @@
+import * as THREE from 'three';
+import { DELTA } from '../core/grid';
+import type { GardenSession } from '../core/session';
+import { Door } from './door';
+import { Footprints } from './footprints';
+import { disposeTree } from './geometry';
+import type { Stage } from './stage';
+import { type Theme, THEMES } from './themes';
+import { Walker } from './walker';
+import { Walls } from './walls';
+import { buildWorld } from './world';
+
+/** Draws one session: the garden, its walls, the walker and the prints. Reads the session, never changes it. */
+export class GardenView {
+  readonly root = new THREE.Group();
+  readonly theme: Theme;
+  readonly walls: Walls;
+  readonly walker: Walker;
+  readonly footprints: Footprints;
+  readonly door: Door;
+  /** Seconds since the door was reached. */
+  private leaving = 0;
+  private offs: (() => void)[] = [];
+
+  constructor(readonly stage: Stage, readonly session: GardenSession) {
+    const { maze, spec, events } = session;
+    this.theme = THEMES[spec.theme];
+    this.walls = new Walls(maze.runs(), maze.width, maze.height, this.theme);
+    this.walker = new Walker(undefined, this.theme.coatGlow);
+    this.walker.lanternVisible = spec.lights > 0;
+    this.walker.snap(session.facing);
+    this.footprints = new Footprints(this.theme.print);
+    this.door = new Door(maze.width, maze.height, this.theme);
+    this.root.add(
+      buildWorld(maze.width, maze.height, this.theme),
+      this.door.root,
+      this.footprints.mesh,
+      this.walls.root,
+      this.walker.root,
+    );
+    stage.scene.background = new THREE.Color(this.theme.seaFar);
+    stage.scene.add(this.root);
+    stage.frameGarden(maze.width, maze.height);
+    stage.playIntro();
+
+    this.offs.push(
+      events.on('phase', ({ phase }) => {
+        if (phase === 'look') this.walls.flashUp();
+        else if (phase === 'walk') this.walls.hide();
+        else if (phase === 'won') {
+          // The truth comes out: footprints over the real walls.
+          this.walls.flashUp();
+          this.door.setOpen(true);
+        }
+      }),
+      events.on('bump', ({ dir, run }) => {
+        const p = session.position;
+        const d = DELTA[dir];
+        this.walls.ping(run, p.x + d.x * 0.5, 0.5, -(p.y + d.y * 0.5));
+        stage.nudge(d.x, -d.y);
+      }),
+      events.on('restart', () => {
+        this.walls.clear();
+        this.footprints.clear();
+        this.walker.snap(session.facing);
+        this.walker.root.visible = true;
+        this.walker.root.scale.setScalar(1);
+        this.door.setOpen(false);
+        this.leaving = 0;
+      }),
+    );
+  }
+
+  update(dt: number): void {
+    const s = this.session;
+    const p = s.position;
+    let y = 0;
+    let z = -p.y;
+    let stride = s.motionKind === 'step' ? s.motionProgress : 0;
+    let facing = s.facing;
+    if (s.phase === 'won') {
+      this.leaving += dt;
+      const t = Math.min(1, this.leaving / 0.75);
+      facing = 'up';
+      z -= t * 0.72;
+      y = THREE.MathUtils.smoothstep(t, 0.15, 0.55) * 0.25;
+      stride = t < 1 ? (t * 3) % 1 : 0;
+      this.walker.root.scale.setScalar(1 - THREE.MathUtils.smoothstep(t, 0.6, 1) * 0.35);
+      this.walker.root.visible = t < 1;
+    } else {
+      this.footprints.follow(p.x, z, facing);
+    }
+    const touching = s.motionKind === 'bump' && s.motionProgress < 0.8;
+    this.walker.update(dt, { x: p.x, y, z, facing, stride, touch: touching ? 1 : 0, raise: s.lanternUp ? 1 : 0 });
+    this.walls.update(dt);
+    this.door.update(dt);
+  }
+
+  dispose(): void {
+    this.offs.forEach((off) => off());
+    this.stage.scene.remove(this.root);
+    disposeTree(this.root);
+  }
+}
