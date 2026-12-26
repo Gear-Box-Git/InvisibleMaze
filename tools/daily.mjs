@@ -127,6 +127,12 @@ const parts = {
     await page.waitForFunction(() => window.maze);
     await g.step(0.5);
     assert.ok(await button('Share picture').isVisible());
+    await day('2027-01-02');
+    await page.goto(`${g.url}?test&mode=daily`);
+    await page.waitForFunction(() => window.maze);
+    await g.step(1.5);
+    assert.ok(await button('Start').isVisible());
+    await g.shot('daily-link');
     assert.deepEqual(g.errors, []);
     await g.close();
   },

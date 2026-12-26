@@ -5,6 +5,8 @@ import { showDailyIntro, showDailyResult } from './screens';
 
 /** The daily maze: one garden per date, the same for everyone, with one attempt. */
 export function openDaily(app: App): void {
+  // Straight from a link there is nothing behind the panel yet.
+  if (!app.game) app.title();
   const day = dayKey(new Date());
   if (dailyLog.ended(day)) lookBack(app, day);
   else app.show(showDailyIntro(app, day, () => play(app, day)));
