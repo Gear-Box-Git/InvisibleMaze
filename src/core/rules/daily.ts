@@ -5,11 +5,11 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const PREFIX = 'daily-';
 
-type Plan = Pick<GardenSpec, 'width' | 'height' | 'turns' | 'openness' | 'theme' | 'flash' | 'rain' | 'moth'>;
+type Plan = Pick<GardenSpec, 'width' | 'height' | 'turns' | 'openness' | 'hint' | 'theme' | 'flash' | 'rain' | 'moth'>;
 
-const sun = { theme: 'day', flash: 3 } as const;
-const rain = { theme: 'rain', flash: 0, rain: true } as const;
-const night = { theme: 'night', flash: 3, moth: true } as const;
+const sun = { theme: 'day', flash: 3, hint: 'One attempt. Everyone gets this garden today.' } as const;
+const rain = { theme: 'rain', flash: 0, rain: true, hint: 'One attempt. Watch where the drops splash, then walk.' } as const;
+const night = { theme: 'night', flash: 3, moth: true, hint: 'One attempt. If the moth lands on you, it is over.' } as const;
 
 /** Sunday first. The week starts gently on Monday and ends with the largest garden. */
 const WEEK: readonly Plan[] = [
@@ -51,7 +51,6 @@ export function dailyGarden(day: string): GardenSpec {
     seed: PREFIX + day,
     lights: 3,
     oneAttempt: true,
-    hint: 'One attempt. Everyone gets this garden today.',
   };
 }
 
