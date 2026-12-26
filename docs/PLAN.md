@@ -22,10 +22,11 @@ Tile and world coordinates are explained at the top of `src/core/grid.ts`.
 Useful hooks:
 - `session.events`: phase, step, arrive, bump, lantern, caught, restart, won
 - `session.fail('moth')`: end the attempt; the garden starts again by itself
+- `session.held = true`: keep the walker on its tile for now, as rain does
 - `session.position`: where the walker is, mid-step included
 - `view.walls.addReveal(x, z, radius, strength)`: show walls in a circle. Move it by setting its fields
 - `view.walls.runs`: every wall, for example to splash rain on
-- `view.footprints.wash(amount)`: fade the prints
+- `view.footprints.wash(amount, at?)`: fade the prints, everywhere or by place
 - `view.stage.extraFrame`: points the camera must also fit, such as a tower
 - `hud.say(text)`, `hud.slot`: messages and small readouts
 - `new Walker('#2f8fd8')`: a walker in another coat
@@ -40,7 +41,8 @@ A new way to play is one entry in `src/app/modes.ts`; the title screen lists it.
 - Lantern
 - Day, rain and night palettes
 - Keyboard, swipe and tap
-- First steps and Courtyard chapters; Rain and Night have their mazes but not their feature
+- First steps and Courtyard chapters; Night has its mazes but not its feature
+- Rain gardens: showers, splashes, washed-away prints, sound (`features/rain.ts`, `render/rain.ts`, `core/rules/rain.ts`; `tools/smoke-rain.mjs` and `tools/tour-rain.mjs`)
 - Basic title, result, sound and saved stars
 
 ## Still to build, side by side
@@ -49,7 +51,6 @@ Each piece owns the files named. Outside them, keep changes small.
 
 | Piece | Builds | Owns |
 |---|---|---|
-| A. Rain | Showers that pass over, drops splashing on wall tops, floor rings, prints washing away, rain sound | `features/rain.ts`, `core/rules/rain.ts`, `content/chapters/rain.ts` |
 | B. Moth | Sleeping moth, flight to the light, landing on the walker, night tuning | `features/moth.ts`, `render/moth.ts`, `core/rules/moth.ts`, `content/chapters/night.ts` |
 | C. Lookout | Tower, blue walker, lamp beam, two screens (join by code or link), one-room play | `features/lookout.ts`, `src/lookout/`, one line in `app/modes.ts` |
 | D. Menus and progress | Garden map with stars, chapter unlocking, pause, settings, how to play | `ui/screens/`, `ui/style.css`, `app/app.ts`, `app/progress.ts` |

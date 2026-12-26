@@ -37,7 +37,7 @@ export async function openGame({ garden, width = 1280, height = 720, touch = fal
     /** Skip to the moment the walls have gone. */
     skipLook: () => page.evaluate(() => {
       const s = window.maze.app.game.session;
-      for (let i = 0; i < 2000 && s.phase !== 'walk'; i++) window.maze.step(1 / 60);
+      for (let i = 0; i < 2000 && (s.phase !== 'walk' || s.held); i++) window.maze.step(1 / 60);
       window.maze.step(0.6);
     }),
     /** Walk the shortest route, all of it or the first `n` steps. */
@@ -47,6 +47,7 @@ export async function openGame({ garden, width = 1280, height = 720, touch = fal
       for (let i = 1; i < path.length && i <= n; i++) {
         const dx = path[i].x - path[i - 1].x;
         const dy = path[i].y - path[i - 1].y;
+        while (s.held) window.maze.step(1 / 60); // a shower
         s.move(dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'up' : 'down');
         window.maze.step(0.26);
       }

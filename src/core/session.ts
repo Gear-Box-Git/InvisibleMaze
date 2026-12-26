@@ -38,6 +38,8 @@ export interface SessionEvents {
   bump: { cell: Cell; dir: Dir; run: WallRun };
   /** Walked into the garden's visible border. Costs nothing. */
   edge: { cell: Cell; dir: Dir };
+  /** Asked to walk while something keeps the walker in place. */
+  held: { dir: Dir };
   /** The lantern went up. x and y are in tiles (tile centres are at .5). */
   lantern: { x: number; y: number; left: number };
   /** The lantern was asked for but is empty. */
@@ -80,6 +82,8 @@ export class GardenSession {
   lightsLeft: number;
   seconds = 0;
   attempts = 1;
+  /** Set by features: the walker stays on this tile for now. A step under way is finished. */
+  held = false;
 
   private motion: Motion | null = null;
   private queued: Dir | null = null;
@@ -127,6 +131,10 @@ export class GardenSession {
   /** Try to walk one tile. During a step, one more input is remembered. */
   move(dir: Dir): void {
     if (!this.canMove) return;
+    if (this.held) {
+      this.events.emit('held', { dir });
+      return;
+    }
     if (this.motion) {
       this.queued = dir;
       return;

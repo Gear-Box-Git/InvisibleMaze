@@ -52,10 +52,14 @@ export class Footprints {
     this.last = { x, z };
   }
 
-  /** Fade every print by this much. For rain. */
-  wash(amount: number): void {
+  /** Fade every print by this much. For rain, which can say how hard it falls at each print, 0..1. */
+  wash(amount: number, at?: (x: number, z: number) => number): void {
     const a = this.alpha.array as Float32Array;
-    for (let i = 0; i < this.mesh.count; i++) a[i] = Math.max(0, a[i]! - amount);
+    for (let i = 0; i < this.mesh.count; i++) {
+      if (!a[i]) continue;
+      const m = this.mesh.instanceMatrix.array;
+      a[i] = Math.max(0, a[i]! - amount * (at ? at(m[i * 16 + 12]!, m[i * 16 + 14]!) : 1));
+    }
     this.alpha.needsUpdate = true;
   }
 

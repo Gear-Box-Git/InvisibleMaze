@@ -1,4 +1,5 @@
 import type { MazeOptions } from './maze';
+import type { RainOptions } from './rules/rain';
 
 export type ThemeName = 'day' | 'rain' | 'night';
 
@@ -13,6 +14,8 @@ export interface GardenSpec extends MazeOptions {
   theme: ThemeName;
   /** Showers trace the walls and wash footprints away. */
   rain?: boolean;
+  /** Changes to the usual showers. */
+  shower?: Partial<RainOptions>;
   /** A moth sleeps here and flies to the lantern's light. */
   moth?: boolean;
   /** One line shown as the garden opens. */

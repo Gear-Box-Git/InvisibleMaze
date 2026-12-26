@@ -25,3 +25,13 @@ Concept page: https://claude.ai/artifact/9kaHaNXU4kit1tdqaEVfae. Where it leaves
 - Mazes are carved so that every tile can be reached, and then some dead ends are opened. Opening only removes walls, so every maze stays solvable. Tests check this over 400 random mazes and each campaign garden.
 - Difficulty is mostly the number of turns to remember, more than the number of tiles. Each garden asks for a number of turns, rising from 2 to 10, and the route is never longer than 1.7 times the most direct one.
 - The campaign starts at 3 x 3, smaller than the page's 20 tiles, so the first garden can be held in the head at once. Each chapter ends at the page's size: 20, 35, 48 and 63 tiles.
+
+## Rain gardens
+- The walker waits while it rains. The page says to read the shower and "move when it stops"; if you could walk while the splashes show the walls, there would be nothing to remember. Trying to walk costs nothing. The lantern still works in the rain.
+- The first shower comes at once, since it stands in for the flash. It can be seen crossing the sea before it lands.
+- Dry spells last about 9 to 12 seconds of walking. Standing still makes the next shower come twice as fast, so waiting for another look is never long, and there is no limit to how many you get.
+- Each shower crosses from a different side than the last. Early showers cover the whole garden for 4 seconds; later ones are quicker bands that show one part at a time.
+- Water also splashes, more faintly, at the foot of each wall. The line along the top alone looks shifted by about half a tile, which made it hard to tell which edge a wall stands on.
+- Prints wash away where the rain falls and are gone after a full shower. At the finish only the prints since the last shower lie under the walls.
+- The rain palette has a weaker sun than before, for the soft shadows in the picture.
+- Rules are in `core/rules/rain.ts`. The shader in `render/rain.ts` repeats the formula of `Showers.level`; change both together.

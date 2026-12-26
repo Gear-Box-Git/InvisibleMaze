@@ -70,9 +70,9 @@ export const THEMES: Record<ThemeName, Theme> = {
     rock: '#ecc592',
     tree: '#2f8f6c',
     sun: '#eef6f4',
-    sunLevel: 1.15,
+    sunLevel: 0.75,
     sky: '#e6f6fb',
-    skyLevel: 2.5,
+    skyLevel: 2.95,
     doorGlow: 4,
   },
   night: {
