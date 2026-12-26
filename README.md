@@ -21,11 +21,24 @@ npm run build    # makes dist/, which runs from any static host
 | Start again | R | Round arrow |
 | Menu | Esc | Menu button |
 
+## Play with a friend
+
+One of you is the lookout with a lamp, the other walks. Choose "Play with a friend" on the title screen.
+
+- **Two devices:** one player picks a place and gets a five-letter code and a link. The other types the code or opens the link. Talk on a call or across the room. Both need internet the first moment, to find each other.
+- **Two windows on one computer:** the same, and it works offline.
+- **One screen:** the walker shuts their eyes and uses the arrow keys (or the pad on a phone) while the lookout moves the lamp.
+
+To try two devices from your own computer, run `npm run dev -- --host` and open the network address it prints on both.
+
+Devices are introduced by the free public PeerJS server and then talk to each other directly. To use your own (`npx -p peer peerjs --port 9000 --path /meet`), build with `VITE_LOOKOUT_SERVER=https://your.host:9000/meet`.
+
 ## Check it
 
 ```
 npm test         # rules and maze tests
 npm run smoke    # plays two gardens in a real browser with key presses
+npm run lookout  # plays the two-player mode on several screens
 npm run tour     # saves pictures of each moment in shots/
 node tools/print-mazes.mjs   # prints every maze with its route
 ```

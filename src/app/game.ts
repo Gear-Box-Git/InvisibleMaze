@@ -15,6 +15,11 @@ const RESULT_DELAY = 1.9;
 export interface GameHandlers {
   onFinished(result: GardenResult): void;
   onMenu(): void;
+  /** False: this screen does not move the walker. */
+  input?: boolean;
+  tick?(dt: number): void;
+  /** Instead of starting the session again. */
+  onRestart?(): void;
 }
 
 /** One garden being played: rules, picture, features, HUD, sound and input, wired together. */
@@ -23,7 +28,8 @@ export class Game {
   readonly view: GardenView;
   readonly hud: Hud;
   paused = false;
-  private input: Input;
+  private input: Input | null = null;
+  private keys = new AbortController();
   private features: FeatureInstance[];
   private unbindSounds: () => void;
   private reported = false;
@@ -36,10 +42,17 @@ export class Game {
       onRestart: () => this.restart(),
       onMenu: () => handlers.onMenu(),
     });
-    this.input = new Input(this.session, stage, {
+    const actions = {
       onRestart: () => this.restart(),
       onMenu: () => handlers.onMenu(),
-    });
+    };
+    if (handlers.input !== false) this.input = new Input(this.session, stage, actions);
+    else
+      addEventListener('keydown', (e) => {
+        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.code === 'KeyR') actions.onRestart();
+        else if (e.code === 'Escape') actions.onMenu();
+      }, { signal: this.keys.signal });
     this.unbindSounds = bindSessionSounds(this.session, sfx);
     const ctx = { spec, session: this.session, view: this.view, hud: this.hud, sfx };
     this.features = FEATURES.filter((f) => f.applies(spec)).map((f) => f.start(ctx));
@@ -47,12 +60,14 @@ export class Game {
 
   restart(): void {
     if (this.paused || this.session.phase === 'won' || this.session.phase === 'ready') return;
-    this.session.restart();
+    if (this.handlers.onRestart) this.handlers.onRestart();
+    else this.session.restart();
   }
 
   update(dt: number): void {
+    this.handlers.tick?.(dt);
     if (this.paused) return;
-    this.input.update(dt);
+    this.input?.update(dt);
     this.session.update(dt);
     for (const f of this.features) f.update?.(dt);
     this.view.update(dt);
@@ -65,7 +80,8 @@ export class Game {
 
   dispose(): void {
     this.features.forEach((f) => f.dispose?.());
-    this.input.dispose();
+    this.input?.dispose();
+    this.keys.abort();
     this.unbindSounds();
     this.hud.dispose();
     this.view.dispose();
