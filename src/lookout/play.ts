@@ -95,8 +95,9 @@ export class LookoutPlay {
     addEventListener('resize', layout);
     const tidies = [() => removeEventListener('resize', layout), () => (app.stage.extraFrame = [])];
 
+    const active = () => !game.paused;
     if (looks) {
-      lamp = new LampControl(app.stage, spec.width, spec.height, role === 'lookout');
+      lamp = new LampControl(app.stage, spec.width, spec.height, active, role === 'lookout');
       const l = lamp;
       let follow = () => {};
       const light = () => {
@@ -116,7 +117,7 @@ export class LookoutPlay {
       };
       tidies.push(() => l.dispose());
     }
-    if (role === 'both') tidies.push(sharedWalk(app.ui, session));
+    if (role === 'both') tidies.push(sharedWalk(app.ui, session, active));
     if (role === 'lookout') this.replay = new Replay(session);
     if (role === 'walker' && link) {
       for (const type of ['step', 'bump', 'edge'] as const) session.events.on(type, ({ dir }) => link.send({ t: 'act', n: round.n, dir }));

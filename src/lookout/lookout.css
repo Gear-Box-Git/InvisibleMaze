@@ -1,13 +1,13 @@
 .lookout-panel {
   position: absolute; left: calc(env(safe-area-inset-left) + clamp(20px, 5vw, 80px)); top: 50%; translate: 0 -50%; pointer-events: auto;
   width: min(25em, calc(100vw - 40px)); max-height: calc(100dvh - 32px); overflow-y: auto; display: grid; gap: 14px;
-  padding: clamp(20px, 4vmin, 34px); background: var(--plum); color: #fbeefb; border-radius: 24px;
+  padding: clamp(20px, 4vmin, 34px); background: var(--panel, var(--plum)); color: #fff; border-radius: 24px;
 }
 .lookout-panel h2 { font-size: clamp(30px, 5.4vmin, 42px); }
-.lookout-panel h3 { margin: 6px 0 -4px; font: 600 19px/1.2 var(--display); color: #cdbfe8; }
+.lookout-panel h3 { margin: 6px 0 -4px; font: 600 19px/1.2 var(--display); color: var(--soft); }
 .lookout-panel button:focus-visible, .lookout-panel input:focus-visible { outline: 4px solid #8fe0d3; outline-offset: 3px; }
 .lookout-panel .how { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-.lookout-panel .small { font-size: 15px; color: #cdbfe8; }
+.lookout-panel .small { font-size: 15px; color: var(--soft); }
 .lookout-panel .problem { color: #ffd98a; }
 .lookout-panel .problem:empty { display: none; }
 .lookout-panel .join { display: flex; gap: 10px; }

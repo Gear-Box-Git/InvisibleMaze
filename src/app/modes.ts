@@ -6,7 +6,7 @@ export interface Mode {
   id: string;
   label: string;
   open(app: App): void;
-  /** Open straight from a link. True when these parameters are for this mode. */
+  /** Start straight from a link, such as an invitation. Returns true if the address was for this mode. */
   openFromUrl?(app: App, params: URLSearchParams): boolean;
 }
 

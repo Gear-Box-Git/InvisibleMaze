@@ -13,6 +13,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(
     if (v === undefined || v === false) continue;
     if (k.startsWith('on')) el.addEventListener(k.slice(2), v as EventListener);
     else if (k === 'html') el.innerHTML = v as string;
+    else if (k === 'class') el.className = `${el.className} ${v as string}`.trim();
     else el.setAttribute(k, v === true ? '' : String(v));
   }
   for (const c of children) if (c) el.append(c);

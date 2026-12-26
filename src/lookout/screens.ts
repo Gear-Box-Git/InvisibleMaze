@@ -2,15 +2,18 @@ import type { App, CloseScreen } from '../app/app';
 import type { Ask, LookoutStars } from '../core/rules/lookout';
 import { h } from '../ui/dom';
 import { starIcon } from '../ui/icons';
+import { menuKeys } from '../ui/keys';
 
-/** Adds a panel to the page and returns the function that takes it away. */
-export function panel(app: App, ...children: Parameters<typeof h>[2][]): CloseScreen {
+/** Adds a panel to the page and returns the function that takes it away. Esc goes `back`. */
+export function panel(app: App, back: (() => void) | undefined, ...children: Parameters<typeof h>[2][]): CloseScreen {
   const root = h('main.lookout-panel', {}, ...children);
-  // Keys typed in a panel are not steps in the garden behind it.
-  root.addEventListener('keydown', (e) => e.stopPropagation());
   app.ui.append(root);
   root.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true });
-  return () => root.remove();
+  const stop = menuKeys(root, back);
+  return () => {
+    stop();
+    root.remove();
+  };
 }
 
 export function button(app: App, label: string, fn: () => void, primary = false): HTMLButtonElement {
@@ -49,14 +52,16 @@ export function showLookoutResult(
   app.ui.append(root);
   const timers = rows.map(([on], i) => setTimeout(() => on && app.sfx.star(i), 250 + i * 180));
   next.focus({ preventScroll: true });
+  const stop = menuKeys(root);
   return () => {
+    stop();
     timers.forEach(clearTimeout);
     root.remove();
   };
 }
 
 export function showLost(app: App, code: string, leave: () => void): CloseScreen {
-  return panel(app,
+  return panel(app, undefined,
     h('h2', {}, 'Your friend is away'),
     h('p', {}, 'The garden begins again as soon as they are back.'),
     h('div.code', {}, code),
