@@ -68,14 +68,15 @@ function save(name, { peak, data }) {
   console.log(`${file}  peak ${peak.toFixed(2)}  ${loud}`);
 }
 
-for (const theme of ['day', 'rain', 'night'])
+const music = ['day', 'rain', 'night'].map(async (theme) =>
   save(`music-${theme}`, await g.page.evaluate(async (theme) => {
     const { Sfx } = await import('/src/audio/sfx.ts');
     const { barSeconds, pieceBars } = await import('/src/audio/score.ts');
     const sfx = new Sfx();
     sfx.scene(theme);
     return window.record(barSeconds(theme) * pieceBars(theme) + 3, (ctx) => (sfx.attach(ctx), sfx), () => {});
-  }, theme));
+  }, theme)));
+await Promise.all(music);
 
 for (const garden of ['court-2', 'rain-2', 'night-2'])
   save(`play-${garden}`, await g.page.evaluate(async (garden) => {
