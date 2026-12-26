@@ -1,0 +1,38 @@
+.daily { position: absolute; display: grid; gap: 16px; border-radius: 24px; padding: clamp(20px, 4vmin, 36px); }
+.daily p { text-wrap: pretty; }
+.daily-day { font: 600 20px/1.2 var(--display); }
+.daily-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.daily-intro {
+  left: calc(env(safe-area-inset-left) + clamp(20px, 5vw, 80px)); top: 50%; translate: 0 -50%;
+  width: min(23em, calc(100vw - 40px)); background: var(--teal); color: #fff;
+}
+.daily-intro h1 { font-size: clamp(38px, 7vmin, 60px); }
+.daily-intro .daily-day { color: var(--sun); }
+.daily-result {
+  right: calc(env(safe-area-inset-right) + clamp(16px, 4vw, 60px)); bottom: calc(env(safe-area-inset-bottom) + clamp(16px, 4vw, 60px));
+  width: min(21em, calc(100vw - 32px)); background: var(--cream); gap: 12px;
+}
+.daily-result h2 { font-size: 32px; }
+.daily-result .daily-day { color: var(--teal); }
+.daily-stars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.daily-stars li { display: flex; align-items: center; gap: 12px; }
+.daily-stars li.won { font-weight: 700; }
+.daily-stars svg { width: 32px; display: block; }
+.daily-next { font-size: 15px; }
+
+.daily-share {
+  pointer-events: auto; border: 0; border-radius: 24px; padding: clamp(14px, 3vmin, 24px); background: var(--cream); color: var(--ink);
+  width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto;
+}
+.daily-share[open] { display: grid; gap: 14px; }
+.daily-share::backdrop { background: #3a1420b3; }
+/* Square and held open, so nothing jumps when the picture arrives. */
+.daily-frame { aspect-ratio: 1; width: min(100%, calc(100dvh - 270px)); min-width: 200px; margin: 0 auto; border-radius: 14px 14px 0 0; overflow: hidden; background: var(--sea); }
+.daily-frame img { display: block; width: 100%; -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default; }
+.daily-status { white-space: pre-line; -webkit-user-select: text; user-select: text; font-weight: 700; }
+.daily-status:empty { display: none; }
+
+@media (max-aspect-ratio: 1/1) {
+  .daily-intro { left: 50%; translate: -50% 0; top: auto; bottom: calc(env(safe-area-inset-bottom) + 24px); }
+  .daily-result { right: 50%; translate: 50% 0; }
+}

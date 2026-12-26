@@ -28,9 +28,12 @@ Useful hooks:
 - `view.footprints.wash(amount)`: fade the prints
 - `view.stage.extraFrame`: points the camera must also fit, such as a tower
 - `hud.say(text)`, `hud.slot`: messages and small readouts
+- `session.save()` and `session.resume(saved)`: put an attempt away and pick it up again
+- `spec.oneAttempt`, `session.over`: no starting again; being caught ends the garden
+- `stage.photograph(w, h)`: the scene as a canvas in any size
 - `new Walker('#2f8fd8')`: a walker in another coat
 
-A new way to play is one entry in `src/app/modes.ts`; the title screen lists it.
+A new way to play is one entry in `src/app/modes.ts`; the title screen lists it, and `?mode=<id>` opens it directly.
 
 ### Seeing what you made
 `tools/harness.mjs` opens the game with the clock stopped, steps it, plays it and takes pictures. `?garden=night-3` opens one garden directly.
@@ -41,6 +44,7 @@ A new way to play is one entry in `src/app/modes.ts`; the title screen lists it.
 - Day, rain and night palettes
 - Keyboard, swipe and tap
 - First steps and Courtyard chapters; Rain and Night have their mazes but not their feature
+- Daily maze: one garden per date, one attempt that survives a reload, share picture (`src/daily/`, `core/rules/daily.ts`; `node tools/daily.mjs` plays it and takes pictures)
 - Basic title, result, sound and saved stars
 
 ## Still to build, side by side
@@ -53,7 +57,6 @@ Each piece owns the files named. Outside them, keep changes small.
 | B. Moth | Sleeping moth, flight to the light, landing on the walker, night tuning | `features/moth.ts`, `render/moth.ts`, `core/rules/moth.ts`, `content/chapters/night.ts` |
 | C. Lookout | Tower, blue walker, lamp beam, two screens (join by code or link), one-room play | `features/lookout.ts`, `src/lookout/`, one line in `app/modes.ts` |
 | D. Menus and progress | Garden map with stars, chapter unlocking, pause, settings, how to play | `ui/screens/`, `ui/style.css`, `app/app.ts`, `app/progress.ts` |
-| E. Daily maze | Same garden for everyone by date, one attempt, share picture of prints over walls | `src/daily/`, one line in `app/modes.ts` |
 | F. Sound | Music and ambience for day, rain and night, richer effects, volume control | `src/audio/` |
 
 C and E bring their own style file so that `style.css` stays with D. Shared files (`features/index.ts`, `app/modes.ts`) get one line each.

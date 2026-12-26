@@ -13,6 +13,7 @@ import { Input } from './input';
 const RESULT_DELAY = 1.9;
 
 export interface GameHandlers {
+  /** The door was reached, or the only attempt has ended. */
   onFinished(result: GardenResult): void;
   onMenu(): void;
 }
@@ -57,7 +58,7 @@ export class Game {
     for (const f of this.features) f.update?.(dt);
     this.view.update(dt);
     this.hud.update();
-    if (this.session.phase === 'won' && !this.reported && this.session.phaseTime >= RESULT_DELAY) {
+    if (this.session.over && !this.reported && this.session.phaseTime >= RESULT_DELAY) {
       this.reported = true;
       this.handlers.onFinished(this.session.result());
     }

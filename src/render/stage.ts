@@ -98,6 +98,27 @@ export class Stage {
     this.renderer.render(this.scene, this.camera);
   }
 
+  /** Take a picture of the scene in another size, without the screen noticing. */
+  photograph(width: number, height: number, sharpness = 2): HTMLCanvasElement {
+    const out = document.createElement('canvas');
+    out.width = width;
+    out.height = height;
+    this.renderer.setPixelRatio(sharpness);
+    this.renderer.setSize(width, height, false);
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    this.frame();
+    this.render();
+    // The drawing buffer is only valid until this task ends.
+    const ctx = out.getContext('2d')!;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(this.canvas, 0, 0, width, height);
+    this.resize();
+    this.update(0);
+    this.render();
+    return out;
+  }
+
   /** Move back along the fixed view direction until the garden and door just fit, then centre them. */
   private frame(): void {
     const { w, h } = this.size;
