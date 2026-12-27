@@ -115,3 +115,4 @@ Concept page: https://claude.ai/artifact/9kaHaNXU4kit1tdqaEVfae. Where it leaves
 - On touch screens from about 7 inches the buttons and panels are larger. This also applies in a tablet's browser.
 - Slow devices get fewer pixels, everywhere and not just on Android: see `render/sharpness.ts`.
 - With a shared upright screen the garden now sits higher, since the walker's pad covered the first tiles.
+- Tested in parts, since no emulator without hardware support can run WebView (it stops even on an empty page, on Android 14 and 16). The app's Android code ran on an emulated Android 16: serving the files, saving a picture, opening the share sheet. The files from the finished APK were played by touch in Chromium at the app's address. The two together have not been seen on a real tablet yet.
