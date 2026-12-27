@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowInsets;
@@ -33,6 +34,8 @@ public class MainActivity extends Activity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable maySleep = () -> getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    /** When the engine last crashed. Outlives the activity, which is opened again after a crash. */
+    private static long lastCrash = -AWAKE;
     private WebView web;
 
     @Override
@@ -202,10 +205,23 @@ public class MainActivity extends Activity {
             return !GameFiles.isGame(request.getUrl());
         }
 
-        /** Android took the memory back, or the engine crashed: open the game again. Stars are already saved. */
+        /**
+         * Android took the memory back, or the engine crashed: open the game again. Stars are already saved.
+         * A second crash soon after would only go round in circles.
+         */
         @Override
         public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-            recreate();
+            long now = SystemClock.elapsedRealtime();
+            boolean again = detail.didCrash() && now - lastCrash < AWAKE;
+            if (detail.didCrash()) lastCrash = now;
+            if (again) {
+                ((FrameLayout) view.getParent()).removeView(view);
+                view.destroy();
+                web = null;
+                askForUpdate();
+            } else {
+                recreate();
+            }
             return true;
         }
     }

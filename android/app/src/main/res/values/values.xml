@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Invisible Maze</string>
     <string name="old_browser_title">One update needed</string>
-    <string name="old_browser_text">This tablet\'s “Android System WebView” is too old to run the game. Update it in the app store, then open Invisible Maze again.</string>
+    <string name="old_browser_text">The game runs on a part of Android called “Android System WebView”. On this tablet it is too old, or it keeps stopping. Update it in the app store, then open Invisible Maze again.</string>
     <string name="update">Update</string>
     <string name="close">Close</string>
     <color name="panel">#0f5f59</color>
