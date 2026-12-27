@@ -11,6 +11,9 @@ export class Door {
   private time = 0;
   private open = 0;
   private target = 0;
+  /** 1 awake and bright, 0 asleep. */
+  private bright = 1;
+  private awake = true;
 
   constructor(width: number, height: number, private theme: Theme) {
     this.root.position.set(width - 0.5, 0.2, -height - 0.15);
@@ -51,15 +54,23 @@ export class Door {
     this.target = open ? 1 : 0;
   }
 
+  /** A sleeping door is dark and lets nobody through. */
+  setAwake(awake: boolean, atOnce = false): void {
+    this.awake = awake;
+    if (atOnce) this.bright = Number(awake);
+  }
+
   update(dt: number): void {
     this.time += dt;
     this.open += (this.target - this.open) * Math.min(1, dt * 4);
     const breathe = 1 + Math.sin(this.time * 1.7) * 0.07;
-    this.light.intensity = this.theme.doorGlow * breathe * (1 + this.open * 1.5);
-    this.pool.material.opacity = this.theme.doorPool * breathe * (1 + this.open * 0.4);
+    this.bright += (Number(this.awake) - this.bright) * Math.min(1, dt * 3);
+    const lit = this.bright;
+    this.light.intensity = lit * this.theme.doorGlow * breathe * (1 + this.open * 1.5);
+    this.pool.material.opacity = lit * this.theme.doorPool * breathe * (1 + this.open * 0.4);
     this.halo.scale.setScalar((2.5 + this.open * 1.6) * breathe);
-    this.halo.material.opacity = (this.theme.doorGlow > 5 ? 0.4 : 0.22) + this.open * 0.35;
-    this.panel.color.set('#fff96b').lerp(new THREE.Color('#ffffff'), this.open * 0.6);
+    this.halo.material.opacity = lit * ((this.theme.doorGlow > 5 ? 0.4 : 0.22) + this.open * 0.35);
+    this.panel.color.set('#6d6a86').lerp(new THREE.Color('#fff96b'), lit).lerp(new THREE.Color('#ffffff'), this.open * 0.6);
   }
 }
 

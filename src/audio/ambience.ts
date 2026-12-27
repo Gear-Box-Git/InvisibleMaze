@@ -1,21 +1,21 @@
-import type { ThemeName } from '../core/spec';
+import type { Mood } from '../core/spec';
 import { gain, glide, type Mixer, noiseLoop, sway } from './mixer';
 import { struck } from './voices';
 
 /** How loud each layer is in each kind of garden. The showers themselves belong to the rain feature. */
-const LEVELS: Record<ThemeName, { sea: number; wind: number; crickets: number }> = {
+const LEVELS: Record<Mood, { sea: number; wind: number; crickets: number }> = {
   day: { sea: 0.1, wind: 0.02, crickets: 0 },
   rain: { sea: 0.09, wind: 0.045, crickets: 0 },
   night: { sea: 0.075, wind: 0.03, crickets: 0.009 },
 };
 
 /** Seconds between single far-off sounds. */
-const GAP: Record<ThemeName, [number, number]> = { day: [5, 14], rain: [28, 55], night: [1e9, 1e9] };
+const GAP: Record<Mood, [number, number]> = { day: [5, 14], rain: [28, 55], night: [1e9, 1e9] };
 
 /** The sea all around, wind in the trees, and what lives there. */
 export class Ambience {
   private ctx: BaseAudioContext;
-  private theme: ThemeName | null = null;
+  private theme: Mood | null = null;
   private layers: Record<'sea' | 'wind' | 'crickets', GainNode>;
   private next = Infinity;
 
@@ -59,7 +59,7 @@ export class Ambience {
     }
   }
 
-  play(theme: ThemeName): void {
+  play(theme: Mood): void {
     if (theme === this.theme) return;
     this.theme = theme;
     const t = this.ctx.currentTime;
@@ -77,7 +77,7 @@ export class Ambience {
     }
   }
 
-  private gap(theme: ThemeName): number {
+  private gap(theme: Mood): number {
     const [a, b] = GAP[theme];
     return a + Math.random() * (b - a);
   }

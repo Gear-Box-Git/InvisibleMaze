@@ -6,6 +6,7 @@ export const firstSteps: Chapter = {
   id: 'first-steps',
   name: 'First steps',
   blurb: 'Look, then walk.',
+  theme: 'day',
   gardens: [
     { ...base, id: 'first-1', name: 'The gate', seed: 'first-1/2', width: 3, height: 3, turns: 2, openness: 0.5, hint: 'Remember the walls. They stay solid after they vanish.' },
     { ...base, id: 'first-2', name: 'Two corners', seed: 'first-2/16', width: 4, height: 3, turns: 3, openness: 0.5, hint: 'Pick a route while the walls are up.' },

@@ -6,6 +6,8 @@ export const nightGarden: Chapter = {
   id: 'night',
   name: 'Night garden',
   blurb: 'Your light shows the way, and brings the moth.',
+  theme: 'night',
+  after: ['rain'],
   gardens: [
     { ...base, id: 'night-1', name: 'Dusk', seed: 'night-1/20', width: 6, height: 5, turns: 6, openness: 0.4, mothSpeed: 2.4, hint: 'The moth flies to your light. Look, then leave quickly.' },
     { ...base, id: 'night-2', name: 'Soft wings', seed: 'night-2/73', width: 7, height: 5, turns: 7, openness: 0.4, mothSpeed: 2.6 },

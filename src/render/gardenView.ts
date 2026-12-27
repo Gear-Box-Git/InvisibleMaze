@@ -32,7 +32,7 @@ export class GardenView {
     this.footprints = new Footprints(this.theme.print);
     this.door = new Door(maze.width, maze.height, this.theme);
     this.root.add(
-      buildWorld(maze.width, maze.height, this.theme),
+      buildWorld(maze.width, maze.height, this.theme, new Set([...session.ground.ice, ...session.ground.pads])),
       this.door.root,
       this.footprints.mesh,
       this.walls.root,
@@ -58,6 +58,10 @@ export class GardenView {
         const d = DELTA[dir];
         this.walls.ping(run, p.x + d.x * 0.5, 0.5, -(p.y + d.y * 0.5));
         stage.nudge(d.x, -d.y);
+      }),
+      events.on('slidInto', ({ dir, run }) => {
+        const d = DELTA[dir];
+        this.walls.ping(run, session.cell.x + 0.5 + d.x * 0.5, 0.5, -(session.cell.y + 0.5 + d.y * 0.5));
       }),
       events.on('restart', () => {
         this.walls.clear();
@@ -88,7 +92,13 @@ export class GardenView {
       this.walker.root.scale.setScalar(1 - THREE.MathUtils.smoothstep(t, 0.6, 1) * 0.35);
       this.walker.root.visible = t < 1;
     } else {
-      this.footprints.follow(p.x, z, facing);
+      const { motionKind, motionProgress } = s;
+      if (motionKind === 'slide' || motionKind === 'warp') this.footprints.lift();
+      else this.footprints.follow(p.x, z, facing);
+      // Down into one pool and up out of the other.
+      const under = motionKind === 'warp' ? Math.sin(motionProgress * Math.PI) : 0;
+      this.walker.root.scale.setScalar(1 - under * 0.9);
+      y = -under * 0.25;
     }
     const touching = s.motionKind === 'bump' && s.motionProgress < 0.8;
     this.walker.update(dt, { x: p.x, y, z, facing, stride, touch: touching ? 1 : 0, raise: s.lanternUp ? 1 : 0 });

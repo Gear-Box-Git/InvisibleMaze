@@ -39,6 +39,8 @@ button.primary:hover { background: #ffd555; }
 .lights { display: flex; gap: 8px; padding: 6px; margin: -6px; background: none; border-radius: 12px; }
 .lights:hover { background: #ffffff33; }
 .lights svg { width: clamp(24px, 4.4vmin, 44px); height: auto; display: block; }
+.bells { display: flex; gap: 6px; }
+.bells svg { width: clamp(24px, 4.2vmin, 40px); display: block; }
 .count {
   position: absolute; top: calc(env(safe-area-inset-top) + var(--edge)); right: calc(env(safe-area-inset-right) + var(--edge));
   width: 1.6em; height: 1.6em; display: grid; place-items: center; border-radius: 50%; border: .12em solid var(--sun);

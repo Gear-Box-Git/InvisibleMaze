@@ -6,6 +6,8 @@ export const courtyard: Chapter = {
   id: 'courtyard',
   name: 'Courtyard',
   blurb: 'Three seconds, and a lantern for when you are lost.',
+  theme: 'day',
+  after: ['first-steps'],
   gardens: [
     { ...base, id: 'court-1', name: 'Lantern lesson', seed: 'court-1/2', width: 5, height: 5, turns: 5, openness: 0.4, hint: 'Lost? Raise the lantern to see the walls near you.' },
     { ...base, id: 'court-2', name: 'Long side', seed: 'court-2', width: 6, height: 5, turns: 6, openness: 0.4 },

@@ -10,6 +10,9 @@ export const lanternIcon = (lit: boolean): string => {
 export const starIcon = (on: boolean): string =>
   `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3.5l3.7 7.9 8.6 1.1-6.3 6 1.6 8.6L16 22.9l-7.6 4.2 1.6-8.6-6.3-6 8.6-1.1z" fill="${on ? '#ffc928' : 'none'}" stroke="${on ? '#d9930a' : '#c9b48f'}" stroke-width="2" stroke-linejoin="round"/></svg>`;
 
+export const bellIcon = (rung: boolean): string =>
+  `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4c-5 0-7.5 4-7.5 9 0 5-2 7-3.5 9.5h22c-1.5-2.5-3.5-4.5-3.5-9.5 0-5-2.5-9-7.5-9z" fill="${rung ? '#ffc928' : '#ffffff55'}" stroke="${rung ? '#7a3d18' : '#fff'}" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="26.5" r="2.5" fill="${rung ? '#7a3d18' : '#fff'}"/></svg>`;
+
 const line = (d: string): string =>
   `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 

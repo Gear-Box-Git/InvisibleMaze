@@ -1,5 +1,5 @@
 import { Rng } from '../core/rng';
-import type { ThemeName } from '../core/spec';
+import type { Mood } from '../core/spec';
 
 /**
  * The music as plain data: ask for a bar, get its notes. No sound is made here.
@@ -92,7 +92,7 @@ const NIGHT_ROAD = 'Dm Dm/C Bb A7sus Dm Gm Eb A7';
 const NIGHT_STILL = 'Dm Dm Bb Bb Dm Gm Gm A7sus';
 
 // A garden can take minutes, so each piece leaves plenty of room between its tunes.
-const PIECES: Record<ThemeName, Piece> = {
+const PIECES: Record<Mood, Piece> = {
   day: {
     bpm: 88, beats: 4, arpVoice: 'pluck',
     sections: [
@@ -128,7 +128,7 @@ const PIECES: Record<ThemeName, Piece> = {
 };
 
 /** Five notes that suit every chord of the theme, for effects and sparkles. Low to high. */
-export const SCALE: Record<ThemeName, readonly number[]> = {
+export const SCALE: Record<Mood, readonly number[]> = {
   day: [69, 71, 74, 76, 78, 81, 83, 86, 88, 90],
   rain: [69, 71, 74, 76, 78, 81, 83, 86, 88, 90],
   night: [69, 72, 74, 77, 79, 81, 84, 86, 89, 91],
@@ -141,10 +141,10 @@ const BARS = 8;
 
 export const hertz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12);
 
-export const beatSeconds = (theme: ThemeName): number => 60 / PIECES[theme].bpm;
-export const barSeconds = (theme: ThemeName): number => beatSeconds(theme) * PIECES[theme].beats;
+export const beatSeconds = (theme: Mood): number => 60 / PIECES[theme].bpm;
+export const barSeconds = (theme: Mood): number => beatSeconds(theme) * PIECES[theme].beats;
 /** Bars before the piece comes round again. */
-export const pieceBars = (theme: ThemeName): number => PIECES[theme].sections.length * BARS;
+export const pieceBars = (theme: Mood): number => PIECES[theme].sections.length * BARS;
 
 const NAMES: Record<string, number> = { C: 0, 'C#': 1, D: 2, Eb: 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, Bb: 10, B: 11 };
 
@@ -161,7 +161,7 @@ function parseBar(text: string): { beat: number; length: number; midi: number }[
 }
 
 /** The notes of one bar. `index` counts up for ever; the same index always gives the same bar. */
-export function composeBar(theme: ThemeName, index: number): Note[] {
+export function composeBar(theme: Mood, index: number): Note[] {
   const piece = PIECES[theme];
   const { beats } = piece;
   const section = piece.sections[Math.floor(index / BARS) % piece.sections.length]!;

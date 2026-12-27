@@ -1,4 +1,4 @@
-import type { ThemeName } from '../core/spec';
+import type { Mood } from '../core/spec';
 import { gain, glide, type Mixer, sway } from './mixer';
 import { barSeconds, beatSeconds, composeBar, hertz } from './score';
 import { playNote, struck } from './voices';
@@ -8,7 +8,7 @@ const HEARTBEAT = 0.62;
 /** Plays the score on the audio clock. Call `schedule` often; it writes each bar just before it is due. */
 export class Music {
   private ctx: BaseAudioContext;
-  private theme: ThemeName | null = null;
+  private theme: Mood | null = null;
   /** Everything of the current piece goes through this, so one piece can fade out under the next. */
   private piece: GainNode | null = null;
   private bar = 0;
@@ -50,7 +50,7 @@ export class Music {
     this.heart.connect(this.dipper);
   }
 
-  play(theme: ThemeName): void {
+  play(theme: Mood): void {
     if (theme === this.theme) return;
     const t = this.ctx.currentTime;
     const old = this.piece;
