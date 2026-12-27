@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { barSeconds, composeBar, DOOR_MOTIF, pieceBars, SCALE } from '../src/audio/score';
 import { Sfx } from '../src/audio/sfx';
-import type { ThemeName } from '../src/core/spec';
+import type { Mood } from '../src/core/spec';
 
-const THEMES: ThemeName[] = ['day', 'rain', 'night'];
+const THEMES: Mood[] = ['day', 'rain', 'night'];
 const BEATS = { day: 4, rain: 3, night: 4 };
 const TUNES = new Set(['tine', 'keys', 'glass']);
 

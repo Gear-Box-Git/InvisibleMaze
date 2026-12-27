@@ -39,6 +39,8 @@ button.primary:hover { background: #ffd555; }
 .lights { display: flex; gap: 8px; padding: 6px; margin: -6px; background: none; border-radius: 12px; }
 .lights:hover { background: #ffffff33; }
 .lights svg { width: clamp(24px, 4.4vmin, 44px); height: auto; display: block; }
+.bells { display: flex; gap: 6px; }
+.bells svg { width: clamp(24px, 4.2vmin, 40px); display: block; }
 .count {
   position: absolute; top: calc(env(safe-area-inset-top) + var(--edge)); right: calc(env(safe-area-inset-right) + var(--edge));
   width: 1.6em; height: 1.6em; display: grid; place-items: center; border-radius: 50%; border: .12em solid var(--sun);
@@ -65,6 +67,7 @@ button.primary:hover { background: #ffd555; }
   .big-lantern {
     position: absolute; left: calc(env(safe-area-inset-left) + var(--edge)); bottom: calc(env(safe-area-inset-bottom) + var(--edge));
     width: 76px; height: 76px; border-radius: 50%; padding: 0; display: grid; place-items: center; background: var(--panel);
+    border: 3px solid #ffffff4d;
   }
   .big-lantern svg { width: 36px; }
 }
@@ -127,13 +130,17 @@ button.erase:hover { background: #9c2a18; }
 .isle.shut { cursor: default; }
 .shut .tag { grid-auto-flow: column; align-items: center; background: var(--panel); color: #fff; font-size: 15px; }
 .shut .tag svg { width: 18px; }
-.tabs { position: absolute; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom) + var(--edge)); display: flex; gap: 8px; width: max-content; max-width: calc(100% - 24px); }
-.tabs button { display: grid; gap: 3px; justify-items: center; align-content: center; min-width: 132px; min-height: 58px; padding: 8px 14px; font-size: 17px; background: var(--panel); color: #fff; }
-.tabs button:hover { filter: brightness(1.2); }
-.tabs [aria-current] { background: var(--sun); color: var(--ink); }
-.tabs [aria-current]:hover { background: #ffd555; filter: none; }
-.tabs small { font: 400 14px/1.1 'Nunito Sans', system-ui, sans-serif; }
-.tabs small svg { width: 16px; display: block; }
+.map .sum { display: flex; gap: 6px; align-items: center; margin-top: 4px; font-weight: 700; }
+.map .sum svg { width: 20px; display: block; }
+.pips { display: flex; gap: 4px; }
+.pips i { width: 10px; height: 10px; border-radius: 50%; background: #d8e4dc; }
+.pips i.on { background: #e9a312; }
+.isle:focus-visible .pips i { background: #3a142033; }
+.isle:focus-visible .pips i.on { background: var(--ink); }
+.tag.done::after { content: '★'; position: absolute; top: -13px; right: -9px; width: 25px; height: 25px; border-radius: 50%; background: var(--sun); color: var(--ink); font: 14px/24px var(--display); text-align: center; }
+.world header b { display: block; }
+.world .tag { font-size: 16px; padding: 6px 12px; }
+.world .shut .tag { font-size: 14px; }
 .result {
   position: absolute; right: calc(env(safe-area-inset-right) + clamp(16px, 4vw, 60px)); bottom: calc(env(safe-area-inset-bottom) + clamp(16px, 4vw, 60px));
   width: min(21em, calc(100vw - 32px)); padding: 26px; border-radius: 24px; background: var(--cream); display: grid; gap: 18px;
@@ -156,14 +163,37 @@ button.erase:hover { background: #9c2a18; }
   .garden-name { top: calc(env(safe-area-inset-top) + var(--edge) + 62px); }
   .guide > div:first-child { min-height: 10em; }
   .map header { right: calc(env(safe-area-inset-right) + var(--edge)); max-width: none; }
-  .tabs { width: calc(100% - 24px); gap: 6px; }
-  .tabs button { flex: 1 1 0; min-width: 0; padding: 8px 4px; font-size: 15px; }
 }
 @media (max-aspect-ratio: 1/1) and (pointer: coarse) {
   /* Above the round buttons, with the full width to itself. */
   .hint { bottom: calc(env(safe-area-inset-bottom) + var(--edge) + 122px); max-width: calc(100vw - 36px); }
 }
+/* Tablets: held at the sides, further from the eyes than a phone. */
+@media (pointer: coarse) and (min-width: 600px) and (min-height: 560px) {
+  .round { width: 64px; min-height: 64px; }
+  .round svg { width: 32px; }
+  .hud-buttons { gap: 14px; }
+  .big-lantern { width: 108px; height: 108px; }
+  .big-lantern svg { width: 50px; }
+  .hint { font-size: 20px; }
+}
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 700px) {
+  body { font-size: 19px; }
+  button { min-height: 56px; font-size: 20px; }
+  button.primary { min-height: 66px; font-size: 25px; }
+  .tag { font-size: 19px; }
+  .shut .tag { font-size: 17px; }
+}
+@media (max-aspect-ratio: 1/1) and (pointer: coarse) and (min-width: 600px) {
+  .hint { bottom: calc(env(safe-area-inset-bottom) + var(--edge) + 164px); }
+}
 /* Small phones */
+@media (max-aspect-ratio: 1/1) and (max-width: 599px) {
+  .world .tag { font-size: 14px; padding: 4px 9px; border-radius: 11px; gap: 3px; }
+  .world .shut .tag { font-size: 12px; padding: 4px 7px; }
+  .world .shut .tag svg { width: 13px; }
+  .pips i { width: 8px; height: 8px; }
+}
 @media (max-aspect-ratio: 1/1) and (max-height: 740px) {
   .map header { padding: 8px 16px 8px 8px; gap: 12px; font-size: 15px; }
   .map h1 { font-size: 22px; margin: 0; }
@@ -193,11 +223,17 @@ button.erase:hover { background: #9c2a18; }
   .result .actions button { font-size: 16px; padding-inline: 14px; }
   .map header { padding: 6px 16px 6px 6px; gap: 10px; border-radius: 30px; font-size: 14px; }
   .map h1 { font-size: 20px; margin: 0; }
+  /* The line about a place moves to the empty corner, or it would cover the islands. */
+  .world header p {
+    position: fixed; right: calc(env(safe-area-inset-right) + var(--edge)); bottom: calc(env(safe-area-inset-bottom) + var(--edge));
+    max-width: 280px; padding: 6px 14px; border-radius: 16px; background: var(--panel);
+  }
+  .world .tag { font-size: 13px; padding: 3px 8px; }
+  .world .shut .tag { font-size: 12px; }
+  .pips i { width: 7px; height: 7px; }
   .tag { font-size: 14px; padding: 4px 9px 3px; gap: 1px; border-radius: 11px; }
   .shut .tag { font-size: 13px; }
   .tag svg { width: 16px; }
-  .tabs button { grid-auto-flow: column; min-width: 0; min-height: 44px; font-size: 15px; gap: 7px; align-items: center; }
-  .tabs small { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .result, .panel, .won .star { animation: none; }

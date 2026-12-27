@@ -1,0 +1,54 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Tablets only accept an update signed with the same key as the copy they have.
+// signing.properties: storeFile (absolute, or from this folder's parent), storePassword, keyAlias, keyPassword.
+def signingFile = rootProject.file('signing.properties')
+def signing = new Properties()
+if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
+else logger.warn('No android/signing.properties: signing with this computer\'s test key.')
+
+android {
+    namespace = 'app.invisiblemaze.game'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'app.invisiblemaze.game'
+        minSdk = 26
+        targetSdk = 36
+        // Raise both for each version that is handed out.
+        versionCode = 2
+        versionName = '1.1'
+    }
+    buildFeatures {
+        buildConfig = true
+    }
+    signingConfigs {
+        if (signingFile.exists()) {
+            own {
+                storeFile = rootProject.file(signing.storeFile)
+                storePassword = signing.storePassword
+                keyAlias = signing.keyAlias
+                keyPassword = signing.keyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig = signingFile.exists() ? signingConfigs.own : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // For FileProvider, which hands the daily picture to the app it is shared with.
+    implementation 'androidx.core:core:1.16.0'
+}

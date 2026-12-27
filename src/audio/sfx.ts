@@ -1,4 +1,4 @@
-import type { ThemeName } from '../core/spec';
+import { type Mood as Key, MOOD, type ThemeName } from '../core/spec';
 import { Ambience } from './ambience';
 import { gain, glide, Mixer } from './mixer';
 import { Music } from './music';
@@ -37,7 +37,7 @@ export class Sfx {
   private moodAt = 0;
   private level = 0.8;
   private musicLevel = 0.7;
-  private theme: ThemeName = 'day';
+  private theme: Key = 'day';
 
   unlock(): void {
     if (!this.live) {
@@ -62,7 +62,7 @@ export class Sfx {
     this.glassHum = this.hum([[74, 1], [81, 0.6], [88, 0.35]], 1.004);
     this.doorHum = this.hum([[50, 1], [57, 0.7], [62, 0.5], [69, 0.2]], 1.003);
     this.moodNow = CALM;
-    this.scene(this.theme);
+    this.play();
     this.pump();
   }
 
@@ -101,9 +101,13 @@ export class Sfx {
 
   /** Music, surroundings and the key of the effects. Going on in the same kind of garden does not restart the music. */
   scene(theme: ThemeName): void {
-    this.theme = theme;
-    this.music?.play(theme);
-    this.ambience?.play(theme);
+    this.theme = MOOD[theme];
+    this.play();
+  }
+
+  private play(): void {
+    this.music?.play(this.theme);
+    this.ambience?.play(this.theme);
   }
 
   /** Call every frame while a garden is being played. When the calls stop, as in a pause, it all dies down by itself. */

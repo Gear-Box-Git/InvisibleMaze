@@ -4,7 +4,7 @@ import { SUN, type Theme } from './themes';
 
 export const WALL_HEIGHT = 0.74;
 const THICK = 0.07;
-const MAX_LIGHTS = 4;
+const MAX_LIGHTS = 6;
 const MAX_PINGS = 3;
 /** Rings stay at full strength this long, then fade. */
 const PING_HOLD = 0.5;
@@ -47,6 +47,23 @@ export class Walls {
 
   constructor(readonly runs: readonly WallRun[], width: number, height: number, theme: Theme) {
     this.uniforms.uShadow.value = theme.wallShadow;
+    this.root.add(this.buildShadows(width, height), ...this.buildGlass(runs, theme.wallFace, theme.wallFaceAlpha, theme.wallTop));
+  }
+
+  /**
+   * More glass, in its own colour, that shows and hides together with the walls. `rise` can be set
+   * on its own: 1 for full height, near 0 for lying in the floor.
+   */
+  addGlass(runs: readonly WallRun[], face: string, top: string): { rise: number } {
+    const own = { value: 1 };
+    this.root.add(...this.buildGlass(runs, face, 0.72, top, own));
+    return {
+      get rise() { return own.value; },
+      set rise(v) { own.value = v; },
+    };
+  }
+
+  private buildGlass(runs: readonly WallRun[], face: string, faceAlpha: number, topColor: string, own = { value: 1 }): THREE.Object3D[] {
     const n = Math.max(1, runs.length);
     const sides = new THREE.BoxGeometry(1, 1, 1);
     sides.translate(0, 0.5, 0);
@@ -60,7 +77,7 @@ export class Walls {
 
     const material = (color: string, alpha: number, top: boolean) =>
       new THREE.ShaderMaterial({
-        uniforms: { ...this.uniforms, uColor: { value: new THREE.Color(color) }, uAlpha: { value: alpha } },
+        uniforms: { ...this.uniforms, uOwn: own, uColor: { value: new THREE.Color(color) }, uAlpha: { value: alpha } },
         defines: top ? { IS_TOP: 1 } : {},
         vertexShader: VERT,
         fragmentShader: FRAG,
@@ -68,8 +85,8 @@ export class Walls {
         depthWrite: false,
         side: top ? THREE.FrontSide : THREE.DoubleSide,
       });
-    const sideMesh = new THREE.InstancedMesh(sides, material(theme.wallFace, theme.wallFaceAlpha, false), n);
-    const topMesh = new THREE.InstancedMesh(tops, material(theme.wallTop, 0.97, true), n);
+    const sideMesh = new THREE.InstancedMesh(sides, material(face, faceAlpha, false), n);
+    const topMesh = new THREE.InstancedMesh(tops, material(topColor, 0.97, true), n);
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     runs.forEach((r, i) => {
@@ -89,7 +106,7 @@ export class Walls {
     sideMesh.frustumCulled = topMesh.frustumCulled = false;
     sideMesh.renderOrder = 5;
     topMesh.renderOrder = 6;
-    this.root.add(this.buildShadows(width, height), sideMesh, topMesh);
+    return [sideMesh, topMesh];
   }
 
   /** Raise the whole maze out of the floor. */
@@ -243,12 +260,13 @@ void main() {
 
 const VERT = /* glsl */ `
 uniform float uRise;
+uniform float uOwn;
 varying vec3 vW;
 varying float vUp;
 void main() {
   vec3 p = position;
   vUp = p.y;
-  p.y *= uRise;
+  p.y *= uRise * uOwn;
   vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0);
   vW = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;

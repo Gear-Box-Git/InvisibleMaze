@@ -52,6 +52,11 @@ export class Footprints {
     this.last = { x, z };
   }
 
+  /** The walker left the floor: the next print starts afresh wherever they come down. */
+  lift(): void {
+    this.last = null;
+  }
+
   /** Fade every print by this much. For rain, which can say how hard it falls at each print, 0..1. */
   wash(amount: number, at?: (x: number, z: number) => number): void {
     const a = this.alpha.array as Float32Array;

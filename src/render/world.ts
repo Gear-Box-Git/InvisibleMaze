@@ -37,7 +37,8 @@ function place(v: number, concept: number, size: number): number {
   return (v / concept) * size;
 }
 
-export function buildWorld(width: number, height: number, theme: Theme): THREE.Group {
+/** `holes`: tiles to leave out, by index, for a feature that lays its own. */
+export function buildWorld(width: number, height: number, theme: Theme, holes: ReadonlySet<number> = new Set()): THREE.Group {
   const root = new THREE.Group();
   root.name = 'world';
   const lit = (color: string | number, extra: THREE.MeshLambertMaterialParameters = {}) =>
@@ -78,6 +79,7 @@ export function buildWorld(width: number, height: number, theme: Theme): THREE.G
     const x = i % width;
     const y = Math.floor(i / width);
     m4.makeTranslation(x + 0.5, -0.1 - rng.next() * 0.008, -(y + 0.5));
+    if (holes.has(i)) m4.makeScale(0, 0, 0);
     tiles.setMatrixAt(i, m4);
     const k = rng.range(-1, 1) * theme.tileVariation;
     tiles.setColorAt(i, new THREE.Color().setHSL(hsl.h + k * 0.05, hsl.s * (1 - Math.abs(k)), hsl.l * (1 + k)));
@@ -99,7 +101,7 @@ export function buildWorld(width: number, height: number, theme: Theme): THREE.G
 
   // Islands
   const rockMat = lit(theme.rock, { flatShading: true });
-  const treeMat = lit(theme.tree);
+  const treeMats = [theme.tree, ...(theme.trees ?? [])].map((c) => lit(c));
   const trunkMat = lit(theme.trunk);
   ISLANDS.forEach((isle, i) => {
     const r = new Rng(900 + i);
@@ -111,7 +113,7 @@ export function buildWorld(width: number, height: number, theme: Theme): THREE.G
     if (!isle.t) return;
     const top = SEA_LEVEL + isle.s * 0.72;
     mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.55, 8), trunkMat, x, top + 0.12, z);
-    const crown = mesh(treeGeometry(isle.t), treeMat, x, top + 0.3, z);
+    const crown = mesh(treeGeometry(isle.t), treeMats[i % treeMats.length]!, x, top + 0.3, z);
     crown.rotation.set(r.range(-0.03, 0.03), r.range(0, 6), r.range(-0.03, 0.03));
   });
   return root;

@@ -1,8 +1,10 @@
 import type { App, CloseScreen } from '../app/app';
 import { dailyGarden, dayName, minutesToNext } from '../core/rules/daily';
 import type { GardenResult } from '../core/session';
+import { MOOD } from '../core/spec';
 import { h } from '../ui/dom';
 import { starIcon } from '../ui/icons';
+import { menuKeys } from '../ui/keys';
 import './daily.css';
 import { dailyLog } from './log';
 import { showShare } from './share';
@@ -19,7 +21,7 @@ export function showDailyIntro(app: App, day: string, start: () => void): CloseS
   const root = h('main.daily.daily-intro', { 'aria-label': 'Daily maze' },
     h('h1', {}, 'Daily maze'),
     h('p.daily-day', {}, dayName(day)),
-    h('p', {}, `${spec.width * spec.height} tiles. ${KIND[spec.theme]}`),
+    h('p', {}, `${spec.width * spec.height} tiles. ${KIND[MOOD[spec.theme]]}`),
     h('p', {}, dailyLog.begun(day)
       ? 'You have already begun. You go on from where you stopped, and what you saw is not shown again.'
       : 'Everyone gets this garden today, and one attempt.'),
@@ -27,7 +29,11 @@ export function showDailyIntro(app: App, day: string, start: () => void): CloseS
   );
   app.ui.append(root);
   go.focus({ preventScroll: true });
-  return () => root.remove();
+  const stop = menuKeys(root, () => app.title());
+  return () => {
+    stop();
+    root.remove();
+  };
 }
 
 export function showDailyResult(app: App, day: string, r: GardenResult): CloseScreen {
@@ -54,7 +60,9 @@ export function showDailyResult(app: App, day: string, r: GardenResult): CloseSc
   const clock = setInterval(tick, 20000);
   app.ui.append(root);
   share.focus({ preventScroll: true });
+  const stop = menuKeys(root, () => app.title());
   return () => {
+    stop();
     clearInterval(clock);
     closeShare?.();
     root.remove();

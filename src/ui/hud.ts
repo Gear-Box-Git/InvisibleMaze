@@ -86,7 +86,7 @@ export class Hud {
     const idle = s.phase === 'walk' && s.steps + s.bumps === 0 && s.phaseTime > 0.5;
     const text =
       this.message?.text ??
-      (s.phase === 'ready' || looking ? (s.spec.hint ?? '') : idle ? 'Now walk to the glowing door.' : '');
+      (s.phase === 'ready' || looking ? (s.spec.hint ?? '') : idle ? ((s.spec.flash < 1 && s.spec.hint) || (s.ground.bells.length ? 'Now ring every bell, then walk to the door.' : 'Now walk to the glowing door.')) : '');
     if (text !== this.shown) {
       this.shown = text;
       if (text) this.hint.textContent = text;

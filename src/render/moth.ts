@@ -21,6 +21,8 @@ export interface MothPose {
   rate: number;
   /** 0..1 wings close downwards around whatever is below. */
   wrap: number;
+  /** 0..1 reared up, showing its wings to whoever is in front. */
+  rear: number;
 }
 
 /** The giant pale moth. Faces +z; the body lies along z and the wings reach out along x. */
@@ -95,7 +97,7 @@ export class MothModel {
     this.root.rotation.y = p.heading;
     this.root.scale.setScalar(THREE.MathUtils.lerp(0.56, 1, p.spread));
     // Nose up a little in the air.
-    this.body.rotation.x = -0.12 * p.beat;
+    this.body.rotation.x = -0.12 * p.beat - p.rear * 0.85;
     const breath = Math.sin(this.time * 1.5) * 0.035 * (1 - p.beat);
     const lift = THREE.MathUtils.lerp(-0.2 + breath, 0.16 + Math.sin(a) * 0.55 * p.beat + breath, p.spread) - p.wrap * 0.8;
     const lag = Math.sin(a - 0.6) * 0.12 * p.beat - p.wrap * 0.12;

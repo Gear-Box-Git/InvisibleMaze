@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FLEE } from '../core/rules/flee';
 import { Moth, MOTH, mothHome } from '../core/rules/moth';
 import { LandingMark, MothModel, type MothPose } from '../render/moth';
 import type { GardenFeature } from './feature';
@@ -25,12 +26,13 @@ export const moth: GardenFeature = {
     const towards = (x: number, y: number) => Math.atan2(x - brain.x, -(y - brain.y));
     // Asleep it faces the middle of the garden, near side first, so that the wings show.
     const homeHeading = towards(middle.x - 0.5, middle.y - 3);
-    const pose: MothPose = { x: brain.x, y: FLOOR, z: -brain.y, heading: homeHeading, spread: 0, beat: 0, rate: 0, wrap: 0 };
+    const pose: MothPose = { x: brain.x, y: FLOOR, z: -brain.y, heading: homeHeading, spread: 0, beat: 0, rate: 0, wrap: 0, rear: 0 };
     let flightTime = 1;
     let warmth = 0;
     let warned = false;
-    /** After a catch it flies home while the garden gets ready. Only for show: the rules already have it there. */
+    /** After a catch it flies home. Only for show: in the rules it is there once the garden starts again. */
     let goingHome = false;
+    let patter = 0;
 
     const offs = [
       session.events.on('lantern', ({ x, y }) => {
@@ -47,13 +49,16 @@ export const moth: GardenFeature = {
         warned = true;
       }),
       session.events.on('caught', () => {
-        hud.say('The moth landed on you. The garden starts again.', 2.6);
-        sfx.hush(0.7, 500, 0.2);
-        [330, 262, 196].forEach((f, i) => sfx.tone(f, 0.7, 0.08, 'triangle', i * 0.13));
+        hud.say(`The moth landed on you and scared you away!${spec.oneAttempt ? '' : ' Try again.'}`, 3.2);
+        patter = 0;
+        sfx.hush(0.5, 500, 0.2);
+        // A little shriek, then the tune of having to start again.
+        sfx.tone(520, 0.3, 0.1, 'triangle', FLEE.touch, 1250);
+        [330, 262, 196].forEach((f, i) => sfx.tone(f, 0.7, 0.07, 'triangle', FLEE.touch + 0.5 + i * 0.13));
       }),
       session.events.on('restart', () => {
-        goingHome = Math.hypot(pose.x - brain.home.x, pose.z + brain.home.y) > 0.1;
         brain.reset();
+        goingHome = Math.hypot(pose.x - brain.x, pose.z + brain.y) > 0.1;
       }),
     ];
 
@@ -63,6 +68,19 @@ export const moth: GardenFeature = {
       if (brain.update(dt, session.phase === 'walk' ? at : { x: -99, y: -99 })) session.fail('moth');
 
       const walkerNear = session.phase === 'walk' && Math.hypot(at.x - brain.x, at.y - brain.y) < 1.05;
+      const caught = brain.state === 'caught';
+      // Lands on the head, rears up behind it with its wings wide, chases for a moment, then goes home.
+      const scare = FLEE.touch + FLEE.jump;
+      const chase = scare + 0.7;
+      const t = session.phaseTime;
+      if (caught && t > chase && !goingHome) goingHome = Math.hypot(pose.x - brain.home.x, pose.z + brain.home.y) > 0.1;
+      if (caught && t > scare && t < session.caughtTime - FLEE.rest) {
+        patter -= dt;
+        if (patter <= 0) {
+          patter = 0.13;
+          sfx.step();
+        }
+      }
       let to = { y: FLOOR, spread: 0, beat: 0, rate: 0.6, wrap: 0, quick: 5 };
       switch (brain.state) {
         case 'asleep':
@@ -82,37 +100,50 @@ export const moth: GardenFeature = {
           to = { y: walkerNear ? AIR : FLOOR + 0.12, spread: 0.7, beat: 0.12, rate: 1.4, wrap: 0, quick: 5 };
           break;
         case 'caught':
-          to = { y: HEAD, spread: 1, beat: 0.05, rate: 1, wrap: 1, quick: 7 };
+          if (t < FLEE.touch) to = { y: HEAD - 0.06, spread: 1, beat: 0.2, rate: 3, wrap: 0.5, quick: 14 };
+          else if (t < scare) to = { y: 1.45, spread: 1, beat: 0.3, rate: 5, wrap: 0, quick: 12 };
+          else if (t < chase) to = { y: 1.45, spread: 1, beat: 0.9, rate: 4.5, wrap: 0, quick: 6 };
           break;
       }
 
       if (goingHome) {
-        const dx = brain.x - pose.x;
-        const dz = -brain.y - pose.z;
+        const dx = brain.home.x - pose.x;
+        const dz = -brain.home.y - pose.z;
         const d = Math.hypot(dx, dz);
         const k = Math.min(1, (dt * 7) / Math.max(d, 1e-6));
         pose.x += dx * k;
         pose.z += dz * k;
         goingHome = d > 0.05;
         if (d > 0.7) to = { y: AIR, spread: 1, beat: 0.8, rate: 3.5, wrap: 0, quick: 6 };
+      } else if (caught) {
+        const runner = view.walker.root.position;
+        if (t < scare) {
+          pose.x = ease(pose.x, at.x, 14, dt);
+          pose.z = ease(pose.z, -at.y - (t < FLEE.touch ? 0 : 0.6), 14, dt);
+        } else if (t < chase) {
+          pose.x = ease(pose.x, runner.x, 2.5, dt);
+          pose.z = ease(pose.z, runner.z, 2.5, dt);
+        }
       } else {
-        const x = brain.state === 'caught' ? at.x : brain.x;
-        const y = brain.state === 'caught' ? at.y : brain.y;
-        pose.x = ease(pose.x, x, 16, dt);
-        pose.z = ease(pose.z, -y, 16, dt);
+        pose.x = ease(pose.x, brain.x, 16, dt);
+        pose.z = ease(pose.z, -brain.y, 16, dt);
       }
 
       let heading = pose.heading;
-      if (goingHome) heading = Math.atan2(brain.x - pose.x, -brain.y - pose.z);
+      if (goingHome) heading = Math.atan2(brain.home.x - pose.x, -brain.home.y - pose.z);
+      else if (caught && t < scare) heading = -0.36; // towards the camera
+      else if (caught && t < chase) heading = Math.atan2(view.walker.root.position.x - pose.x, view.walker.root.position.z - pose.z);
+      else if (caught) heading = homeHeading;
       else if (brain.target && Math.hypot(brain.target.x - brain.x, brain.target.y - brain.y) > 0.3) heading = towards(brain.target.x, brain.target.y);
       else if (brain.state === 'asleep' && brain.x === brain.home.x && brain.y === brain.home.y) heading = homeHeading;
       const turn = Math.atan2(Math.sin(heading - pose.heading), Math.cos(heading - pose.heading));
-      pose.heading += turn * (1 - Math.exp(-6 * dt));
+      pose.heading += turn * (1 - Math.exp(-(caught ? 14 : 6) * dt));
 
       pose.y = ease(pose.y, to.y, to.quick, dt);
       pose.spread = ease(pose.spread, to.spread, to.quick, dt);
       pose.beat = ease(pose.beat, to.beat, 7, dt);
       pose.wrap = ease(pose.wrap, to.wrap, 6, dt);
+      pose.rear = ease(pose.rear, caught && t > FLEE.touch && t < scare ? 1 : 0, 10, dt);
       pose.rate = to.rate;
       model.update(dt, pose);
       if (model.beats && pose.beat > 0.3) sfx.hush(0.16, 260, 0.1 + 0.12 * Number(brain.state === 'landing'));

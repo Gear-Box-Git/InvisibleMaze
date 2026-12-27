@@ -63,6 +63,19 @@ export class Maze {
     }
   }
 
+  /** Put up or take away the inner wall on side `d` of `c`. Only while a garden is being made. */
+  setWall(c: Cell, d: Dir, wall: boolean): void {
+    const n = moved(c, d);
+    if (d === 'right') this.wallRight[this.index(c)] = wall;
+    else if (d === 'left') this.wallRight[this.index(n)] = wall;
+    else if (d === 'up') this.wallUp[this.index(c)] = wall;
+    else this.wallUp[this.index(n)] = wall;
+  }
+
+  copy(): Maze {
+    return new Maze(this.width, this.height, [...this.wallRight], [...this.wallUp]);
+  }
+
   isEdge(c: Cell, d: Dir): boolean {
     return !this.inside(moved(c, d));
   }
@@ -169,13 +182,7 @@ export function generateMaze(opts: MazeOptions): Maze {
 function carve(width: number, height: number, openness: number, rng: Rng): Maze {
   const n = width * height;
   const maze = new Maze(width, height, new Array<boolean>(n).fill(true), new Array<boolean>(n).fill(true));
-  const open = (c: Cell, d: Dir) => {
-    const o = moved(c, d);
-    if (d === 'right') maze.wallRight[maze.index(c)] = false;
-    else if (d === 'left') maze.wallRight[maze.index(o)] = false;
-    else if (d === 'up') maze.wallUp[maze.index(c)] = false;
-    else maze.wallUp[maze.index(o)] = false;
-  };
+  const open = (c: Cell, d: Dir) => maze.setWall(c, d, false);
 
   const seen = new Set<number>([0]);
   const stack: Cell[] = [{ x: 0, y: 0 }];

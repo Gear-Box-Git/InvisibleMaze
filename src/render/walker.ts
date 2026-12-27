@@ -16,6 +16,10 @@ export interface WalkerPose {
   touch: number;
   /** 0..1 lantern held high. */
   raise: number;
+  /** 0..1 arms up, eyes wide, trembling. */
+  fright?: number;
+  /** Above 0 pressed flat, below 0 stretched. */
+  squash?: number;
 }
 
 /** The small walker in a raincoat. Also used in blue for the lookout. Faces +z at rest. */
@@ -25,6 +29,8 @@ export class Walker {
   private body = new THREE.Group();
   private armL = new THREE.Group();
   private armR = new THREE.Group();
+  private eyes: THREE.Mesh[] = [];
+  private mouth: THREE.Mesh;
   private boots: THREE.Mesh[] = [];
   private lampGlow: THREE.Sprite;
   private angle = Math.PI;
@@ -33,6 +39,7 @@ export class Walker {
   private lastStride = 0;
   private touch = 0;
   private raise = 0;
+  private fright = 0;
 
   constructor(coat = '#ffc61a', glow = 0.1) {
     const cloth = new THREE.MeshStandardMaterial({ color: coat, roughness: 0.42, emissive: coat, emissiveIntensity: glow, side: THREE.DoubleSide });
@@ -81,9 +88,12 @@ export class Walker {
     for (const s of [-1, 1]) {
       const eye = add(head, new THREE.SphereGeometry(0.022, 10, 8), dark, s * 0.058, 0.0, 0.218);
       eye.scale.y = 1.25;
+      this.eyes.push(eye);
       const cheek = add(head, new THREE.SphereGeometry(0.026, 10, 8), new THREE.MeshLambertMaterial({ color: '#ee8d76' }), s * 0.095, -0.05, 0.188);
       cheek.scale.z = 0.4;
     }
+    this.mouth = add(head, new THREE.SphereGeometry(0.034, 14, 10), dark, 0, -0.1, 0.2);
+    this.mouth.visible = false;
     this.body.add(head);
 
     // Arms hang from the shoulders. Rotating about x swings them forward.
@@ -153,6 +163,20 @@ export class Walker {
     this.raise += (pose.raise - this.raise) * Math.min(1, dt * 14);
     this.armL.rotation.x = swing * 0.5 - this.touch * 1.75;
     this.armR.rotation.x = -0.75 - swing * 0.15 - this.raise * 1.75;
+
+    this.fright += ((pose.fright ?? 0) - this.fright) * Math.min(1, dt * 20);
+    const f = this.fright;
+    const shiver = Math.sin(this.time * 55) * f;
+    this.armL.rotation.x += (-2.7 + shiver * 0.16 - this.armL.rotation.x) * f;
+    this.armR.rotation.x += (-2.7 - shiver * 0.16 - this.armR.rotation.x) * f;
+    this.armL.rotation.z = f * 0.45;
+    this.armR.rotation.z = -f * 0.45;
+    this.body.rotation.z += shiver * 0.035;
+    for (const eye of this.eyes) eye.scale.set(1 + f * 0.75, 1.25 + f * 1.05, 1);
+    this.mouth.visible = f > 0.3;
+    this.mouth.scale.set(f, f * 1.35, 0.5);
+    const squash = pose.squash ?? 0;
+    this.body.scale.set(1 + squash * 0.5, 1 - squash, 1 + squash * 0.5);
     this.lantern.rotation.x = -this.armR.rotation.x + Math.sin(this.time * 3) * 0.05;
     const flicker = 1 + Math.sin(this.time * 13) * 0.03;
     this.lampGlow.scale.setScalar((0.3 + this.raise * 0.75) * flicker);

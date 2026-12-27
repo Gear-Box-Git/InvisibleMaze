@@ -13,14 +13,18 @@ await g.go();
 await page.keyboard.press('ArrowDown');
 assert.doesNotMatch(await page.evaluate(() => document.activeElement.textContent), /^Continue/);
 // Which button is below depends on how many other ways to play there are.
-await page.getByRole('button', { name: 'Garden map' }).focus();
+await page.getByRole('button', { name: 'World map' }).focus();
 await page.keyboard.press('Enter');
 const isle = (name) => page.getByRole('button', { name });
-await isle('Two corners, 3 of 3 stars').waitFor();
-await page.getByRole('button', { name: /^Courtyard/ }).click();
+// World map: closed places say how to get in, open ones lead to their own garden map. Esc goes up one level.
+await isle('Rain garden, closed').click({ force: true });
+assert.match(await page.locator('.map header p').textContent(), /Finish 2 gardens in Courtyard/);
+await isle('Courtyard, 0 of 5 gardens').click();
 await isle('Switchback, closed').click({ force: true });
-assert.match(await page.locator('.map header p').textContent(), /Finish “Lantern lesson”.*open/);
-await page.getByRole('button', { name: /^First steps/ }).click();
+assert.match(await page.locator('.map header p').first().textContent(), /Finish “Lantern lesson”.*open/);
+await page.keyboard.press('Escape');
+await isle('First steps, 2 of 4 gardens').click();
+await isle('Two corners, 3 of 3 stars').waitFor();
 await isle('Little square, 0 of 3 stars').click();
 assert.equal((await g.state()).id, 'first-4');
 
@@ -51,6 +55,7 @@ await page.keyboard.press('Home');
 await page.keyboard.press('Escape');
 await page.getByRole('button', { name: 'Garden map' }).click();
 await page.keyboard.press('Escape');
+await page.keyboard.press('Escape');
 await page.getByRole('button', { name: 'Settings' }).click();
 assert.equal(await page.getByRole('slider', { name: 'Music' }).inputValue(), '0');
 await page.getByRole('button', { name: 'Erase my stars' }).click();
@@ -60,9 +65,9 @@ await page.getByRole('button', { name: 'Play', exact: true }).waitFor();
 
 // Every page of the guide plays through, twice over.
 await page.getByRole('button', { name: 'How it works' }).click();
-for (let i = 0; i < 7; i++) {
+for (let i = 0; i < 8; i++) {
   await page.evaluate(() => window.maze.step(30));
-  await page.getByRole('button', { name: i < 6 ? 'Next' : 'Done' }).click();
+  await page.getByRole('button', { name: i < 7 ? 'Next' : 'Done' }).click();
 }
 await page.getByRole('button', { name: 'Play', exact: true }).waitFor();
 
@@ -87,7 +92,7 @@ assert.deepEqual(own, { ran: true, left: 1, restart: false });
 const maps = await page.evaluate(() => {
   const { app, step, draw } = window.maze;
   const n = [];
-  for (let i = 0; i < 6; i++) { app.gardenMap(); step(0.1); draw(); n.push(app.stage.renderer.info.memory.geometries); app.title(); }
+  for (let i = 0; i < 6; i++) { app.gardenMap(); step(0.1); draw(); app.worldMap(); step(0.1); draw(); n.push(app.stage.renderer.info.memory.geometries); app.title(); }
   return n;
 });
 assert.ok(maps.at(-1) <= maps[0] + 2, String(maps));

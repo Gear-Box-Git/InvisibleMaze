@@ -7,6 +7,8 @@ export interface PauseActions {
   restart?(): void;
   settings(): void;
   map?(): void;
+  /** What is special about this place. */
+  about?: string;
   leave(): void;
 }
 
@@ -22,6 +24,7 @@ export function showPause(app: App, go: PauseActions): CloseScreen {
   const root = h('div.veil', {},
     h('section.panel', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'pause-title' },
       h('h2', { id: 'pause-title' }, 'Paused'),
+      go.about && h('p', {}, go.about),
       h('div.stack', {},
         resume,
         go.restart && button('Start again', go.restart),

@@ -91,7 +91,7 @@ describe('garden session', () => {
     s.raiseLantern();
     s.fail('moth');
     expect(s.phase).toBe('caught');
-    run(s, TIMING.caught + 0.05);
+    run(s, s.caughtTime + 0.05);
     expect(s.phase).toBe('ready');
     expect(s).toMatchObject({ steps: 0, bumps: 0, lightsLeft: 3, attempts: 3, cell: { x: 0, y: 0 } });
   });

@@ -14,6 +14,7 @@ export function bindSessionSounds(session: GardenSession, sfx: Sfx): () => void 
     }),
     e.on('step', () => sfx.step(pan())),
     e.on('bump', ({ run }) => sfx.bump(run.to - run.from, pan())),
+    e.on('slidInto', ({ run }) => sfx.bump(run.to - run.from, pan())),
     e.on('edge', () => sfx.edge(pan())),
     e.on('lantern', () => sfx.lantern()),
     e.on('lanternEmpty', () => sfx.empty()),

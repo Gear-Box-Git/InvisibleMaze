@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Sharpness } from './sharpness';
 
 /** Camera solved from the concept pictures: seen from the front left, a long lens, tilted down. */
 const YAW = THREE.MathUtils.degToRad(-20.8);
@@ -6,6 +7,8 @@ const PITCH = THREE.MathUtils.degToRad(36.2);
 const PITCH_TALL = THREE.MathUtils.degToRad(48);
 const FOV = 24.7;
 const MIN_DISTANCE = 14;
+/** Distance at which one walker is the subject of the picture. */
+const CLOSE_UP = 8.5;
 
 /** Owns the renderer, the scene and the camera. One stage lives for the whole app. */
 export class Stage {
@@ -20,8 +23,15 @@ export class Stage {
   private introT = 1;
   private slide = new THREE.Vector2();
   private slideTo = new THREE.Vector2();
+  private focus = new THREE.Vector3();
+  private near = 0;
+  private nearTo = 0;
   /** Extra objects the framing must include, such as the lookout's tower. World points. */
   extraFrame: THREE.Vector3[] = [];
+  /** Nothing lies over the bottom of the picture, so use all of it. For maps. */
+  roomy = false;
+  private pixelRatio = Math.min(devicePixelRatio || 1, 2);
+  private sharpness = new Sharpness(this.pixelRatio);
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
@@ -36,16 +46,25 @@ export class Stage {
   resize(): void {
     const w = Math.max(1, innerWidth);
     const h = Math.max(1, innerHeight);
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.frame();
   }
 
+  /** Tell how long the last frame really took, so that slow devices get fewer pixels. */
+  pace(seconds: number): void {
+    const ratio = this.sharpness.frame(seconds);
+    if (!ratio) return;
+    this.pixelRatio = ratio;
+    this.renderer.setPixelRatio(ratio);
+  }
+
   /** Point the camera at a garden of this many tiles. */
   frameGarden(width: number, height: number): void {
     this.size = { w: width, h: height };
+    this.near = this.nearTo = 0;
     this.frame();
   }
 
@@ -57,6 +76,12 @@ export class Stage {
   /** Slide the picture aside to make room for a panel. Fractions of the screen, right and down. */
   shift(x: number, y: number): void {
     this.slideTo.set(x, y);
+  }
+
+  /** Go close to a point in the garden, or back to the whole of it with null. Only for when nobody is trying to remember. */
+  closeUp(at: THREE.Vector3 | null): void {
+    this.nearTo = at ? 1 : 0;
+    if (at) this.focus.copy(at);
   }
 
   /** A small knock, for a bump. World direction. */
@@ -81,7 +106,13 @@ export class Stage {
   update(dt: number): void {
     this.introT = Math.min(1, this.introT + dt / 1.1);
     const k = Math.pow(1 - this.introT, 3);
-    this.camera.position.copy(this.home).sub(this.aim).multiplyScalar(1 + k * 0.16).add(this.aim);
+    this.camera.position.copy(this.home).sub(this.aim).multiplyScalar(1 + k * 0.16);
+    this.near += (this.nearTo - this.near) * (1 - Math.exp(-dt * 7));
+    if (this.nearTo === 0 && this.near < 1e-3) this.near = 0;
+    // On an upright phone the moth's wings need more room.
+    const closer = Math.min(1, CLOSE_UP / Math.min(1, this.camera.aspect * 1.2) / this.camera.position.length());
+    this.camera.position.multiplyScalar(1 + (closer - 1) * this.near);
+    this.camera.position.add(this.aim).addScaledVector(this.focus, this.near).addScaledVector(this.aim, -this.near);
     this.camera.position.y += k * 0.8;
     if (this.shakeT > 0) {
       this.shakeT = Math.max(0, this.shakeT - dt);
@@ -135,9 +166,9 @@ export class Stage {
       ...this.extraFrame,
     ];
     // Room for the top bar on phones; the concept framing (door near the top edge) on wide screens.
-    const marginX = tall ? 0.95 : 0.8;
+    const marginX = tall ? 0.95 : this.roomy ? 0.88 : 0.8;
     const top = tall ? 0.7 : 0.86;
-    const bottom = tall ? -0.72 : -0.83;
+    const bottom = this.roomy ? -0.95 : tall ? -0.72 : -0.83;
     const target = new THREE.Vector3(w / 2, 0, -h / 2);
     const cam = this.camera;
     cam.clearViewOffset();

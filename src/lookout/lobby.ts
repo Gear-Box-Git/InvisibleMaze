@@ -1,3 +1,4 @@
+import { android, hasAddress } from '../app/android';
 import type { App } from '../app/app';
 import { CODE_LENGTH, makeCode, readCode, type Side } from '../core/rules/lookout';
 import { h } from '../ui/dom';
@@ -6,10 +7,12 @@ import { forgetAddress, LookoutPlay } from './play';
 import { button, panel } from './screens';
 
 const TROUBLE: Record<Trouble, string> = {
-  offline: 'Can’t get online right now, so only windows on this computer can join. Still trying.',
+  offline: android
+    ? 'Can’t get online right now. Still trying.'
+    : 'Can’t get online right now, so only windows on this computer can join. Still trying.',
   'not-found': 'Nobody is waiting with that code yet. Still looking.',
   full: 'Two people are already playing with that code. Still trying.',
-  version: 'Your friend has a different version of the game. Reload both screens.',
+  version: `Your friend has a different version of the game. ${hasAddress() ? 'Reload both screens.' : 'You both need the newest one.'}`,
 };
 
 /** Choose a place on the tower or in the garden, or use a friend's code. */
@@ -51,8 +54,12 @@ function hosting(app: App, walker: Side): void {
   url.hash = '';
   url.searchParams.set('lookout', code);
   const status = h('p.status', { role: 'status' }, 'Waiting for your friend.');
-  const here = /^(localhost|127\.|\[::1\])/.test(location.hostname);
-  const share = button(app, 'share' in navigator ? 'Send the link' : 'Copy the link', () => void sendLink(url.href, share), true);
+  // Without an address a friend could open, the code is all there is to pass on.
+  const linked = hasAddress();
+  const here = linked && /^(localhost|127\.|\[::1\])/.test(location.hostname);
+  const share = linked
+    ? button(app, 'share' in navigator ? 'Send the link' : 'Copy the link', () => void sendLink(url.href, share), true)
+    : button(app, 'Copy the code', () => void copyCode(code, share), true);
   let play: LookoutPlay | null = null;
   link.events.on('trouble', ({ what }) => (status.textContent = what ? TROUBLE[what] : 'Waiting for your friend.'));
   link.events.on('joined', () => {
@@ -62,7 +69,7 @@ function hosting(app: App, walker: Side): void {
   });
   const close = panel(app, () => lobby(app),
     h('h2', {}, walker === 'guest' ? 'You are the lookout' : 'You are the walker'),
-    h('p', {}, 'Your friend chooses “Play with a friend” and types this code, or opens your link.'),
+    h('p', {}, `Your friend chooses “Play with a friend” and types this code${linked ? ', or opens your link' : ''}.`),
     h('div.code', { 'aria-label': `Code ${[...code].join(' ')}` }, code),
     status,
     here && h('p.small', {}, 'The link only opens on this computer. On another device, open the game there and type the code.'),
@@ -111,6 +118,15 @@ function sharing(app: App): void {
     h('p', {}, 'No peeking.'),
     h('div.actions', {}, button(app, 'Start', () => new LookoutPlay(app, null).start('host'), true), button(app, 'Back', () => lobby(app))),
   ));
+}
+
+async function copyCode(code: string, label: HTMLElement): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(code);
+    label.textContent = 'Code copied';
+  } catch {
+    label.textContent = 'Read the code out instead';
+  }
 }
 
 async function sendLink(url: string, label: HTMLElement): Promise<void> {

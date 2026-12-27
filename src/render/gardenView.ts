@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { DELTA } from '../core/grid';
-import type { GardenSession } from '../core/session';
+import { wayBack } from '../core/rules/flee';
+import { type GardenSession, TIMING } from '../core/session';
 import { Door } from './door';
+import { Flee } from './flee';
 import { Footprints } from './footprints';
 import { disposeTree } from './geometry';
 import type { Stage } from './stage';
@@ -20,6 +22,7 @@ export class GardenView {
   readonly door: Door;
   /** Seconds since the door was reached. */
   private leaving = 0;
+  private flee: Flee | null = null;
   private offs: (() => void)[] = [];
 
   constructor(readonly stage: Stage, readonly session: GardenSession) {
@@ -32,7 +35,7 @@ export class GardenView {
     this.footprints = new Footprints(this.theme.print);
     this.door = new Door(maze.width, maze.height, this.theme);
     this.root.add(
-      buildWorld(maze.width, maze.height, this.theme),
+      buildWorld(maze.width, maze.height, this.theme, new Set([...session.ground.ice, ...session.ground.pads])),
       this.door.root,
       this.footprints.mesh,
       this.walls.root,
@@ -59,7 +62,19 @@ export class GardenView {
         this.walls.ping(run, p.x + d.x * 0.5, 0.5, -(p.y + d.y * 0.5));
         stage.nudge(d.x, -d.y);
       }),
+      events.on('slidInto', ({ dir, run }) => {
+        const d = DELTA[dir];
+        this.walls.ping(run, session.cell.x + 0.5 + d.x * 0.5, 0.5, -(session.cell.y + 0.5 + d.y * 0.5));
+      }),
+      events.on('caught', ({ by }) => {
+        this.dropFlee();
+        if (by === 'water') return;
+        this.flee = new Flee(wayBack(session.trail), this.walker.root.position.clone());
+        this.root.add(this.flee.mark);
+      }),
       events.on('restart', () => {
+        if (!this.flee?.comeBack()) this.dropFlee();
+        stage.closeUp(null);
         this.walls.clear();
         this.footprints.clear();
         this.walker.snap(session.facing);
@@ -71,8 +86,24 @@ export class GardenView {
     );
   }
 
+  private dropFlee(): void {
+    if (!this.flee) return;
+    this.flee.mark.removeFromParent();
+    disposeTree(this.flee.mark);
+    this.flee = null;
+  }
+
   update(dt: number): void {
     const s = this.session;
+    if (this.flee?.done) this.dropFlee();
+    if (this.flee) {
+      const pose = this.flee.update(dt);
+      this.stage.closeUp(this.flee.closeness ? new THREE.Vector3(pose.x, 0.75, pose.z) : null);
+      this.walker.update(dt, pose);
+      this.walls.update(dt);
+      this.door.update(dt);
+      return;
+    }
     const p = s.position;
     let y = 0;
     let z = -p.y;
@@ -87,8 +118,20 @@ export class GardenView {
       stride = t < 1 ? (t * 3) % 1 : 0;
       this.walker.root.scale.setScalar(1 - THREE.MathUtils.smoothstep(t, 0.6, 1) * 0.35);
       this.walker.root.visible = t < 1;
+    } else if (s.phase === 'caught') {
+      // Cut off: looks about, then goes under.
+      facing = (['down', 'left', 'right', 'down'] as const)[Math.min(3, Math.floor(s.phaseTime / 0.3))]!;
+      const t = THREE.MathUtils.smoothstep(s.phaseTime, 1.1, TIMING.water - 0.2);
+      y = -t * 0.35;
+      this.walker.root.scale.setScalar(Math.max(0.01, 1 - t));
     } else {
-      this.footprints.follow(p.x, z, facing);
+      const { motionKind, motionProgress } = s;
+      if (motionKind === 'slide' || motionKind === 'warp') this.footprints.lift();
+      else this.footprints.follow(p.x, z, facing);
+      // Down into one pool and up out of the other.
+      const under = motionKind === 'warp' ? Math.sin(motionProgress * Math.PI) : 0;
+      this.walker.root.scale.setScalar(1 - under * 0.9);
+      y = -under * 0.25;
     }
     const touching = s.motionKind === 'bump' && s.motionProgress < 0.8;
     this.walker.update(dt, { x: p.x, y, z, facing, stride, touch: touching ? 1 : 0, raise: s.lanternUp ? 1 : 0 });
@@ -98,6 +141,7 @@ export class GardenView {
 
   dispose(): void {
     this.offs.forEach((off) => off());
+    this.stage.closeUp(null);
     this.stage.scene.remove(this.root);
     disposeTree(this.root);
   }

@@ -7,6 +7,8 @@ import { App } from './app/app';
 
 const app = new App(document.querySelector<HTMLCanvasElement>('#stage')!, document.querySelector<HTMLElement>('#ui')!);
 app.start();
+// For the Android app's back button.
+Object.assign(window, { atTitle: () => app.atTitle });
 
 if (new URLSearchParams(location.search).has('test')) {
   // Test mode: no clock of its own. tools/ and tests step the game and draw when they want a picture.
@@ -19,9 +21,10 @@ if (new URLSearchParams(location.search).has('test')) {
   const frame = (now: number) => {
     requestAnimationFrame(frame);
     // A tab that was hidden must not skip through the flash.
-    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    const real = Math.max(0, (now - last) / 1000);
     last = now;
-    app.update(dt);
+    app.stage.pace(real);
+    app.update(Math.min(0.05, real));
     app.stage.render();
   };
   requestAnimationFrame(frame);

@@ -1,5 +1,7 @@
 import { type Cell, DELTA, type Dir, DIRS, moved, sameCell } from './grid';
 import { Emitter } from './emitter';
+import { Ground } from './ground';
+import { fleeTime, wayBack } from './rules/flee';
 import { generateMaze, type Maze, type WallRun } from './maze';
 import type { GardenSpec } from './spec';
 
@@ -46,6 +48,20 @@ export interface SessionEvents {
   /** A step has begun. The walker arrives TIMING.step seconds later. */
   step: { from: Cell; to: Cell; dir: Dir };
   arrive: { cell: Cell };
+  /** Moved on without a step of its own: sliding over ice, or pushed by the wind. */
+  carried: { from: Cell; to: Cell; dir: Dir; by: 'slide' | 'push' };
+  /** A slide has ended against a hidden wall. It rings, but is no bump. */
+  slidInto: { cell: Cell; dir: Dir; run: WallRun };
+  /** Went into a moon pool and comes up in its twin. */
+  warp: { from: Cell; to: Cell };
+  /** A bell rang for the first time. */
+  bell: { cell: Cell; left: number };
+  /** Reached the last tile while the door still sleeps. */
+  doorAsleep: { left: number };
+  /** A turning stone swapped the gates. */
+  gates: { cell: Cell; phase: 0 | 1 };
+  /** A lily pad went under. */
+  sink: { cell: Cell };
   /** Walked into a hidden wall. */
   bump: { cell: Cell; dir: Dir; run: WallRun };
   /** Walked into the garden's visible border. Costs nothing. */
@@ -65,14 +81,18 @@ export interface SessionEvents {
 export const TIMING = {
   ready: 1.1,
   step: 0.24,
+  slide: 0.13,
+  push: 0.2,
+  warp: 0.7,
   bump: 0.34,
   lantern: 1,
-  caught: 1.6,
+  /** Cut off by water: go under, and start again. */
+  water: 2.2,
 };
 
 export const LANTERN_RADIUS = 2.1;
 
-type Motion = { kind: 'step' | 'bump' | 'edge'; dir: Dir; from: Cell; t: number; length: number };
+type Motion = { kind: 'step' | 'bump' | 'edge' | 'slide' | 'push' | 'warp'; dir: Dir; from: Cell; t: number; length: number };
 
 /**
  * The rules of one garden. No rendering, no DOM, no wall clock: feed it inputs and `update(dt)`,
@@ -81,6 +101,8 @@ type Motion = { kind: 'step' | 'bump' | 'edge'; dir: Dir; from: Cell; t: number;
 export class GardenSession {
   readonly events = new Emitter<SessionEvents>();
   readonly maze: Maze;
+  /** What the tiles do: ice, pools, gates, lily pads and bells. */
+  readonly ground: Ground;
 
   phase: Phase = 'ready';
   /** Seconds since the current phase began. */
@@ -96,6 +118,8 @@ export class GardenSession {
   attempts = 1;
   /** Set by features: the walker stays on this tile for now. A step under way is finished. */
   held = false;
+  /** Seconds from being caught until the garden starts again: long enough to run out of it. */
+  caughtTime = 0;
 
   private motion: Motion | null = null;
   private queued: Dir | null = null;
@@ -103,7 +127,8 @@ export class GardenSession {
   private looked = 0;
 
   constructor(readonly spec: GardenSpec) {
-    this.maze = generateMaze(spec);
+    this.ground = new Ground(generateMaze(spec), spec);
+    this.maze = this.ground.maze;
     this.cell = { ...this.maze.start };
     this.trail = [this.cell];
     this.lightsLeft = spec.lights;
@@ -142,7 +167,11 @@ export class GardenSession {
     const m = this.motion;
     if (!m) return { x: this.cell.x + 0.5, y: this.cell.y + 0.5 };
     const p = this.motionProgress;
-    const reach = m.kind === 'step' ? p : 0.2 * Math.sin(Math.PI * Math.min(1, p * 1.15));
+    if (m.kind === 'warp') {
+      const at = p < 0.5 ? m.from : this.cell;
+      return { x: at.x + 0.5, y: at.y + 0.5 };
+    }
+    const reach = m.kind === 'step' || m.kind === 'slide' || m.kind === 'push' ? p : 0.2 * Math.sin(Math.PI * Math.min(1, p * 1.15));
     return { x: m.from.x + 0.5 + DELTA[m.dir].x * reach, y: m.from.y + 0.5 + DELTA[m.dir].y * reach };
   }
 
@@ -159,8 +188,8 @@ export class GardenSession {
     }
     this.facing = dir;
     const from = this.cell;
-    if (this.maze.blocked(from, dir)) {
-      const run = this.maze.runAt(from, dir);
+    if (this.ground.shut(from, dir)) {
+      const run = this.ground.runAt(from, dir);
       this.motion = { kind: run ? 'bump' : 'edge', dir, from, t: 0, length: TIMING.bump };
       if (run) {
         this.bumps++;
@@ -170,12 +199,31 @@ export class GardenSession {
       }
       return;
     }
-    const to = moved(from, dir);
-    this.motion = { kind: 'step', dir, from, t: 0, length: TIMING.step };
-    this.cell = to;
     this.steps++;
-    this.trail.push(to);
+    const to = this.go('step', dir);
     this.events.emit('step', { from, to, dir });
+  }
+
+  /** For the wind: move the walker one tile whether they like it or not. Walls stop it, at no cost. */
+  push(dir: Dir): boolean {
+    if (!this.canMove || this.motion || this.ground.shut(this.cell, dir)) return false;
+    const from = this.cell;
+    this.events.emit('carried', { from, to: this.go('push', dir), dir, by: 'push' });
+    return true;
+  }
+
+  /** The directions of a shortest way to the door from here, bells included. Null when there is none. */
+  route(): Dir[] | null {
+    return this.ground.solve(this.cell);
+  }
+
+  private go(kind: 'step' | 'slide' | 'push', dir: Dir): Cell {
+    const from = this.cell;
+    this.motion = { kind, dir, from, t: 0, length: TIMING[kind] };
+    this.cell = moved(from, dir);
+    this.trail.push(this.cell);
+    if (this.ground.leave(from)) this.events.emit('sink', { cell: from });
+    return this.cell;
   }
 
   raiseLantern(): void {
@@ -189,9 +237,10 @@ export class GardenSession {
     this.events.emit('lantern', { ...this.position, left: this.lightsLeft });
   }
 
-  /** For hazards such as the moth: end this attempt. The garden begins again after a moment. */
+  /** For hazards such as the moth: end this attempt. 'water' sinks the walker, anything else scares them away. The garden begins again after a moment. */
   fail(by: string): void {
     if (this.phase !== 'walk') return;
+    this.caughtTime = by === 'water' ? TIMING.water : fleeTime(wayBack(this.trail));
     this.setPhase('caught');
     this.events.emit('caught', { by });
   }
@@ -199,6 +248,7 @@ export class GardenSession {
   /** Start the same garden again from the first tile, with a fresh look and full lantern. */
   restart(): void {
     if (this.spec.oneAttempt) return;
+    this.ground.reset();
     this.cell = { ...this.maze.start };
     this.trail = [this.cell];
     this.facing = this.maze.blocked(this.cell, 'up') ? 'right' : 'up';
@@ -229,7 +279,7 @@ export class GardenSession {
         this.advance(dt);
         break;
       case 'caught':
-        if (this.phaseTime >= TIMING.caught && !this.over) this.restart();
+        if (this.phaseTime >= this.caughtTime && !this.over) this.restart();
         break;
       case 'won':
         break;
@@ -301,20 +351,54 @@ export class GardenSession {
     m.t += dt;
     if (m.t < m.length) return;
     this.motion = null;
-    if (m.kind === 'step') {
+    if (m.kind === 'step' || m.kind === 'slide' || m.kind === 'push') {
       this.events.emit('arrive', { cell: this.cell });
-      if (this.phase !== 'walk') return;
-      if (sameCell(this.cell, this.maze.goal)) {
-        this.queued = null;
-        this.setPhase('won');
-        this.events.emit('won', this.result());
-        return;
-      }
+      if (this.phase !== 'walk' || this.land(m)) return;
     }
     const next = this.queued;
     this.queued = null;
     // A step queued behind a bump would often be a second, accidental bump.
     if (next && !(m.kind !== 'step' && next === m.dir)) this.move(next);
+  }
+
+  /** What the tile just reached does. True when the walker's move is not over, or the garden is. */
+  private land(m: Motion): boolean {
+    const { ground, cell, events } = this;
+    const { bell, swapped, twin } = ground.land(cell);
+    if (bell) events.emit('bell', { cell, left: ground.bellsLeft });
+    if (swapped) events.emit('gates', { cell, phase: ground.phase });
+    if (sameCell(cell, this.maze.goal)) {
+      if (ground.awake) {
+        this.queued = null;
+        this.setPhase('won');
+        events.emit('won', this.result());
+        return true;
+      }
+      events.emit('doorAsleep', { left: ground.bellsLeft });
+    }
+    if (twin) {
+      this.motion = { kind: 'warp', dir: m.dir, from: cell, t: 0, length: TIMING.warp };
+      this.queued = null;
+      this.cell = twin;
+      this.trail.push(twin);
+      events.emit('warp', { from: cell, to: twin });
+      return true;
+    }
+    if (ground.isIce(cell)) {
+      if (!ground.shut(cell, m.dir)) {
+        events.emit('carried', { from: cell, to: this.go('slide', m.dir), dir: m.dir, by: 'slide' });
+        return true;
+      }
+      const run = ground.runAt(cell, m.dir);
+      if (run) events.emit('slidInto', { cell, dir: m.dir, run });
+      // Whoever still holds the key does not mean to bump into what just stopped them.
+      if (this.queued === m.dir) this.queued = null;
+    }
+    if (ground.sunk.size && !this.route()) {
+      this.fail('water');
+      return true;
+    }
+    return false;
   }
 
   private setPhase(phase: Phase): void {

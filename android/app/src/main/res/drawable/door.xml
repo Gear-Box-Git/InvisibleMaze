@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The glowing door, inside the circle that every launcher keeps visible. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#fff1dc" android:pathData="M36,78V48a18,18 0,0 1,36 0v30z" />
+    <path android:fillColor="#ffe95a" android:pathData="M42.5,71.5V48a11.5,11.5 0,0 1,23 0v23.5z" />
+</vector>

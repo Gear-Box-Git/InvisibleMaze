@@ -1,17 +1,20 @@
 import { Vector3 } from 'three';
 import { Sfx } from '../audio/sfx';
-import { CHAPTERS, GARDENS, gardenById, nextGarden } from '../content/gardens';
-import { chapterOf, isOpen, upNext } from '../core/campaign';
+import { CHAPTERS, GARDENS, gardenById } from '../content/gardens';
+import { chapterOf, isOpen, isPlaceOpen, upNext } from '../core/campaign';
 import type { GardenResult } from '../core/session';
-import type { Chapter, GardenSpec } from '../core/spec';
+import { type Chapter, type GardenSpec, MOOD } from '../core/spec';
 import { GardenMap } from '../render/gardenMap';
+import type { SeaMap } from '../render/seaMap';
 import { Stage } from '../render/stage';
+import { WorldMap } from '../render/worldMap';
 import { showGuide } from '../ui/screens/guide';
 import { showMap } from '../ui/screens/map';
 import { showPause } from '../ui/screens/pause';
 import { showResult } from '../ui/screens/result';
 import { showSettings } from '../ui/screens/settings';
 import { showTitle } from '../ui/screens/title';
+import { showWorld } from '../ui/screens/world';
 import { Game, type GameHandlers } from './game';
 import { MODES } from './modes';
 import { Progress } from './progress';
@@ -46,7 +49,9 @@ export class App {
     this.sfx.musicVolume = v.music;
   });
   game: Game | null = null;
-  map: GardenMap | null = null;
+  map: SeaMap | null = null;
+  /** The title screen is showing, so there is nothing to go back to. */
+  atTitle = false;
   /** For a screen that moves with the game's clock. */
   onUpdate: ((dt: number) => void) | null = null;
   private closeScreen: CloseScreen | null = null;
@@ -77,11 +82,15 @@ export class App {
   /** The garden to go on with. */
   get current(): GardenSpec {
     const { finished, last } = this.progress;
-    return upNext(GARDENS, finished, last) ?? gardenById(last ?? '') ?? GARDENS[0]!;
+    return upNext(CHAPTERS, finished, last) ?? gardenById(last ?? '') ?? GARDENS[0]!;
   }
 
   isOpen(spec: GardenSpec): boolean {
-    return isOpen(GARDENS, this.progress.finished, spec.id);
+    return isOpen(CHAPTERS, this.progress.finished, spec.id);
+  }
+
+  isPlaceOpen(chapter: Chapter): boolean {
+    return isPlaceOpen(CHAPTERS, this.progress.finished, chapter);
   }
 
   title(): void {
@@ -92,21 +101,33 @@ export class App {
       this.beside(this.current);
     }
     this.show(showTitle(this));
+    this.atTitle = true;
   }
 
-  /** The islands of one chapter. Default: where the player is. */
+  /** All places at once, each with its own garden map. */
+  worldMap(here: Chapter = chapterOf(CHAPTERS, this.current.id)!): void {
+    this.show(null);
+    this.clear();
+    this.stage.shift(0, innerHeight <= 480 ? -0.03 : 0);
+    this.ui.dataset.theme = 'day';
+    const map = new WorldMap(this.stage, CHAPTERS, { open: (c) => this.isPlaceOpen(c), here });
+    this.map = map;
+    this.show(showWorld(this, map, here));
+  }
+
+  /** The gardens of one place. Default: where the player is. */
   gardenMap(chapter: Chapter = chapterOf(CHAPTERS, this.current.id)!): void {
     this.show(null);
     this.clear();
-    // On a phone on its side the lowest label would sit under the chapter buttons.
-    this.stage.shift(0, innerHeight <= 480 ? -0.06 : 0);
-    this.ui.dataset.theme = chapter.gardens[0]!.theme;
-    this.map = new GardenMap(this.stage, chapter, {
+    this.stage.shift(0, innerHeight <= 480 ? -0.03 : 0);
+    this.ui.dataset.theme = MOOD[chapter.theme];
+    const map = new GardenMap(this.stage, chapter, {
       open: (g) => this.isOpen(g),
       finished: (g) => this.progress.finished(g.id),
       here: this.current,
-    });
-    this.show(showMap(this, this.map, chapter));
+    }, CHAPTERS.indexOf(chapter));
+    this.map = map;
+    this.show(showMap(this, map, chapter));
   }
 
   guide(): void {
@@ -124,16 +145,22 @@ export class App {
     this.load(spec, {
       canRestart: true,
       finished: (result) => {
-        const wasOpen = new Set(GARDENS.filter((g) => this.isOpen(g)));
+        const wasOpen = new Set(CHAPTERS.filter((c) => this.isPlaceOpen(c)));
+        const chapter = chapterOf(CHAPTERS, spec.id)!;
+        const { gardens } = chapter;
+        const wasDone = gardens.every((g) => this.progress.finished(g.id));
         const allBefore = GARDENS.every((g) => this.progress.finished(g.id));
         this.progress.record(result);
-        const next = nextGarden(spec.id) ?? upNext(GARDENS, this.progress.finished);
+        // Onwards within this place; from its last garden back to one that was skipped.
+        const next = gardens[gardens.indexOf(spec) + 1] ?? gardens.find((g) => !this.progress.finished(g.id));
         this.makeRoom();
         this.show(
           showResult(this, result, {
             again: () => this.play(spec),
             next: next && (() => this.play(next)),
-            opened: CHAPTERS.find((c) => this.isOpen(c.gardens[0]!) && !wasOpen.has(c.gardens[0]!)),
+            chapter,
+            opened: CHAPTERS.filter((c) => this.isPlaceOpen(c) && !wasOpen.has(c)),
+            placeDone: !wasDone && gardens.every((g) => this.progress.finished(g.id)),
             allDone: !allBefore && GARDENS.every((g) => this.progress.finished(g.id)),
           }),
         );
@@ -180,6 +207,7 @@ export class App {
       } : undefined,
       settings: () => this.openSettings(panel, false),
       map: gardenById(game.spec.id) && (() => this.gardenMap(chapterOf(CHAPTERS, game.spec.id))),
+      about: chapterOf(CHAPTERS, game.spec.id)?.blurb,
       leave: () => this.title(),
     }));
     panel();
@@ -197,6 +225,7 @@ export class App {
   show(close: CloseScreen | null): void {
     const old = this.closeScreen;
     this.closeScreen = close;
+    this.atTitle = false;
     old?.();
   }
 
@@ -217,7 +246,7 @@ export class App {
         run.finished?.(result);
       },
     }));
-    this.ui.dataset.theme = spec.theme;
+    this.ui.dataset.theme = MOOD[spec.theme];
     game.hud.visible = !!run.finished;
     game.view.update(0);
     return game;
@@ -227,8 +256,9 @@ export class App {
   private beside({ width, height }: GardenSpec): void {
     if (innerWidth <= innerHeight) return this.stage.shift(0, -0.21);
     this.stage.shift(0, 0);
-    // The panel takes a larger share of a phone on its side.
-    const reach = innerHeight <= 480 ? width * 0.8 + 2.4 : width * 0.55 + 1;
+    // The panel takes a larger share of a phone on its side, and a slightly larger one of a tablet.
+    const tablet = innerHeight > 480 && matchMedia('(pointer: coarse)').matches;
+    const reach = innerHeight <= 480 ? width * 0.8 + 2.4 : tablet ? width * 0.62 + 1.6 : width * 0.55 + 1;
     this.stage.extraFrame = [new Vector3(-0.3 - reach * 0.93, 0, -height - reach * 0.36)];
     this.stage.frameGarden(width, height);
   }

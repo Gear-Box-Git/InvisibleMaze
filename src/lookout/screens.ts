@@ -5,7 +5,7 @@ import { starIcon } from '../ui/icons';
 import { menuKeys } from '../ui/keys';
 
 /** Adds a panel to the page and returns the function that takes it away. Esc goes `back`. */
-export function panel(app: App, back: (() => void) | undefined, ...children: Parameters<typeof h>[2][]): CloseScreen {
+export function panel(app: App, back: () => void, ...children: Parameters<typeof h>[2][]): CloseScreen {
   const root = h('main.lookout-panel', {}, ...children);
   app.ui.append(root);
   root.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true });
@@ -52,7 +52,7 @@ export function showLookoutResult(
   app.ui.append(root);
   const timers = rows.map(([on], i) => setTimeout(() => on && app.sfx.star(i), 250 + i * 180));
   next.focus({ preventScroll: true });
-  const stop = menuKeys(root);
+  const stop = menuKeys(root, r.leave);
   return () => {
     stop();
     timers.forEach(clearTimeout);
@@ -61,7 +61,7 @@ export function showLookoutResult(
 }
 
 export function showLost(app: App, code: string, leave: () => void): CloseScreen {
-  return panel(app, undefined,
+  return panel(app, leave,
     h('h2', {}, 'Your friend is away'),
     h('p', {}, 'The garden begins again as soon as they are back.'),
     h('div.code', {}, code),

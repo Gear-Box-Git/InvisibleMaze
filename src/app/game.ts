@@ -80,7 +80,8 @@ export class Game {
     for (const f of this.features) f.update?.(dt);
     this.view.update(dt);
     this.hud.update();
-    if (this.session.over && !this.reported && this.session.phaseTime >= RESULT_DELAY) {
+    const delay = this.session.phase === 'caught' ? this.session.caughtTime : RESULT_DELAY;
+    if (this.session.over && !this.reported && this.session.phaseTime >= delay) {
       this.reported = true;
       this.handlers.onFinished(this.session.result());
     }
