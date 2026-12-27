@@ -137,3 +137,10 @@ Concept page: https://claude.ai/artifact/9kaHaNXU4kit1tdqaEVfae. Where it leaves
 - Pads never share a garden with ice, gates or bells, so it is always quick to tell whether a way is left.
 - Every garden's difficulty was set with a pretend player that forgets some walls (`tools/seeds.mjs`). Real people have not measured it yet.
 - The daily maze and lookout mode are unchanged and keep the old rules, so `VERSION` in `link.ts` stays.
+
+## Builds on GitHub
+- GitHub Actions builds everything, so nobody needs the build tools on their own computer. The repository is public, so its standard machines are free.
+- The Windows files are opened and played on real Windows after every build (`tools/check-windows.mjs`). The Android app is only built and its signature checked.
+- The Android key is only given to builds of the main branch, tags and builds started by hand. Pull requests get a test key.
+- A version tag makes a draft release. Publishing stays a person's decision.
+- Actions from others are pinned to exact commits, since one of the jobs handles the key.

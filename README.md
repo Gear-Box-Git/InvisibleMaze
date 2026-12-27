@@ -39,6 +39,13 @@ A tablet only accepts an update signed with the same key as the copy it has. The
 
 `node tools/android.mjs debug`, after a build, makes a copy that Chrome can inspect at `chrome://inspect`.
 
+## Builds on GitHub
+
+GitHub tests the game and builds both programs for every pull request and every change to the main branch. Open the run under [Actions](https://github.com/gear-box-git/invisiblemaze/actions) and download the files from "Artifacts". They are kept for 14 days.
+
+- **Android key:** the real key belongs in two repository secrets, `ANDROID_KEYSTORE_BASE64` (the key file as base64) and `ANDROID_KEYSTORE_PASSWORD`. Without them, and always in pull requests, the app is called `InvisibleMaze-test-key.apk`. It works, but cannot update a copy signed with the real key.
+- **Release:** raise the versions in `desktop/package.json` and `android/app/build.gradle`, then push a tag such as `v1.1`. That prepares a draft under Releases with all three files. Nobody else sees it until you press Publish. It needs the real key.
+
 ## Play
 
 | | Keyboard | Touch |

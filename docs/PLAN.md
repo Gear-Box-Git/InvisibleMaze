@@ -74,4 +74,5 @@ It runs on `app.playOwn` with `input: false`, `tick` and `restart`.
 | Music and sound | `audio/`, `features/soundscape.ts` | `tools/listen.mjs` |
 | Windows program | `desktop/`, `tools/windows.mjs` | `npm run windows` |
 | Android app | `android/`, `app/android.ts`, `tools/android.mjs` | `npm run android`, `tools/smoke-android.mjs` |
+| Builds on GitHub | `.github/workflows/build.yml`, `tools/check-windows.mjs` | The Actions page |
 | Whole campaign | `content/` | `tools/campaign.mjs` (add `pictures` for one of each garden), `tools/difficulty.mjs`, `tools/seeds.mjs`. `tools/player.mjs` is the pretend player the last two use |
