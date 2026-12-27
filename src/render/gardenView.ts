@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { DELTA } from '../core/grid';
+import { wayBack } from '../core/rules/flee';
 import type { GardenSession } from '../core/session';
 import { Door } from './door';
+import { Flee } from './flee';
 import { Footprints } from './footprints';
 import { disposeTree } from './geometry';
 import type { Stage } from './stage';
@@ -20,6 +22,7 @@ export class GardenView {
   readonly door: Door;
   /** Seconds since the door was reached. */
   private leaving = 0;
+  private flee: Flee | null = null;
   private offs: (() => void)[] = [];
 
   constructor(readonly stage: Stage, readonly session: GardenSession) {
@@ -59,7 +62,14 @@ export class GardenView {
         this.walls.ping(run, p.x + d.x * 0.5, 0.5, -(p.y + d.y * 0.5));
         stage.nudge(d.x, -d.y);
       }),
+      events.on('caught', () => {
+        this.dropFlee();
+        this.flee = new Flee(wayBack(session.trail), this.walker.root.position.clone());
+        this.root.add(this.flee.mark);
+      }),
       events.on('restart', () => {
+        if (!this.flee?.comeBack()) this.dropFlee();
+        stage.closeUp(null);
         this.walls.clear();
         this.footprints.clear();
         this.walker.snap(session.facing);
@@ -71,8 +81,24 @@ export class GardenView {
     );
   }
 
+  private dropFlee(): void {
+    if (!this.flee) return;
+    this.flee.mark.removeFromParent();
+    disposeTree(this.flee.mark);
+    this.flee = null;
+  }
+
   update(dt: number): void {
     const s = this.session;
+    if (this.flee?.done) this.dropFlee();
+    if (this.flee) {
+      const pose = this.flee.update(dt);
+      this.stage.closeUp(this.flee.closeness ? new THREE.Vector3(pose.x, 0.75, pose.z) : null);
+      this.walker.update(dt, pose);
+      this.walls.update(dt);
+      this.door.update(dt);
+      return;
+    }
     const p = s.position;
     let y = 0;
     let z = -p.y;
@@ -98,6 +124,7 @@ export class GardenView {
 
   dispose(): void {
     this.offs.forEach((off) => off());
+    this.stage.closeUp(null);
     this.stage.scene.remove(this.root);
     disposeTree(this.root);
   }

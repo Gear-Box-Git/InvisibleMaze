@@ -55,7 +55,10 @@ Concept page: https://claude.ai/artifact/9kaHaNXU4kit1tdqaEVfae. Where it leaves
 - A new light in mid-flight turns it round, so a light can also lead it away.
 - A sleeping moth is harmless. Walk under it and it lifts up and settles again behind you. If it blocked the way, a light raised in a corridor could make a garden unsolvable.
 - A warm ring on the tiles closes in on the spot and is smallest at the moment of landing, so a catch never comes as a surprise.
-- When it lands on you it wraps its wings around you, the garden starts again and it flies home. The maze stays the same.
+- When it lands on you it scares you out of the garden: the camera comes close, the walker jumps with arms up and eyes wide while the moth rears up behind it, then runs back over its own footprints and out over the border. Then it hops back in and the garden starts again with the same maze. This takes 2 to 3.5 seconds; R skips it.
+- The walker runs back only over tiles it has already walked, so the run never gives away anything new about the maze.
+- The camera moves here, and only here, because the attempt is over and there is nothing left to remember.
+- How it works shows both: getting away from the moth, and being scared off.
 - It speeds up from 2.4 to 3.6 tiles per second over the five gardens (`mothSpeed` in the garden's data).
 
 ## Daily maze

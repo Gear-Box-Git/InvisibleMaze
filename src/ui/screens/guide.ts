@@ -69,9 +69,9 @@ const PAGES: Page[] = [
   },
   {
     title: 'The moth',
-    text: 'At night your light wakes a giant moth, and it flies to where the light was. Light, look, and leave quickly. Bumps don’t wake it.',
+    text: 'At night your light wakes a giant moth, and it flies to where the light was. Light, look, and leave quickly. If it lands on you, it scares you out and the garden starts again. Bumps don’t wake it.',
     spec: { ...own('night-1'), flash: 0.01 },
-    *script(g) { yield 1.8; yield* walk(g, 2); g.session.raiseLantern(); yield 1.1; yield* walk(g, 4, 0.3); yield 4; },
+    *script(g) { yield 1.8; yield* walk(g, 2); g.session.raiseLantern(); yield 1.1; yield* walk(g, 4, 0.3); yield 3.5; g.session.raiseLantern(); yield 7; },
   },
   {
     title: 'Stars',

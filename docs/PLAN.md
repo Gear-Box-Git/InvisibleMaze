@@ -21,7 +21,7 @@ Tile and world coordinates are explained at the top of `src/core/grid.ts`.
 
 Useful hooks:
 - `session.events`: phase, step, arrive, bump, lantern, caught, restart, won
-- `session.fail('moth')`: end the attempt; the garden starts again by itself
+- `session.fail('moth')`: end the attempt. The walker is scared out of the garden (`core/rules/flee.ts`, `render/flee.ts`), whatever the hazard, and the garden starts again after `session.caughtTime`
 - `session.held = true`: keep the walker on its tile for now, as rain does
 - `session.position`: where the walker is, mid-step included
 - `view.walls.addReveal(x, z, radius, strength)`: show walls in a circle. Move it by setting its fields
