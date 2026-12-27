@@ -1,6 +1,7 @@
 import { type Cell, DELTA, type Dir, DIRS, moved, sameCell } from './grid';
 import { Emitter } from './emitter';
 import { Ground } from './ground';
+import { fleeTime, wayBack } from './rules/flee';
 import { generateMaze, type Maze, type WallRun } from './maze';
 import type { GardenSpec } from './spec';
 
@@ -85,7 +86,8 @@ export const TIMING = {
   warp: 0.7,
   bump: 0.34,
   lantern: 1,
-  caught: 1.6,
+  /** Cut off by water: go under, and start again. */
+  water: 2.2,
 };
 
 export const LANTERN_RADIUS = 2.1;
@@ -116,6 +118,8 @@ export class GardenSession {
   attempts = 1;
   /** Set by features: the walker stays on this tile for now. A step under way is finished. */
   held = false;
+  /** Seconds from being caught until the garden starts again: long enough to run out of it. */
+  caughtTime = 0;
 
   private motion: Motion | null = null;
   private queued: Dir | null = null;
@@ -233,9 +237,10 @@ export class GardenSession {
     this.events.emit('lantern', { ...this.position, left: this.lightsLeft });
   }
 
-  /** For hazards such as the moth: end this attempt. The garden begins again after a moment. */
+  /** For hazards such as the moth: end this attempt. 'water' sinks the walker, anything else scares them away. The garden begins again after a moment. */
   fail(by: string): void {
     if (this.phase !== 'walk') return;
+    this.caughtTime = by === 'water' ? TIMING.water : fleeTime(wayBack(this.trail));
     this.setPhase('caught');
     this.events.emit('caught', { by });
   }
@@ -274,7 +279,7 @@ export class GardenSession {
         this.advance(dt);
         break;
       case 'caught':
-        if (this.phaseTime >= TIMING.caught && !this.over) this.restart();
+        if (this.phaseTime >= this.caughtTime && !this.over) this.restart();
         break;
       case 'won':
         break;

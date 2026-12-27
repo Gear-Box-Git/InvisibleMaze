@@ -15,8 +15,8 @@ export async function sharePicture(game: Game): Promise<Blob> {
   retrace(view.footprints, session.trail);
   const { root } = view.walker;
   const was = { visible: root.visible, scale: root.scale.x, position: root.position.clone(), turn: root.rotation.y };
-  if (session.phase === 'won') {
-    // It has left through the door. Bring it back to stand in front, looking at us.
+  if (session.over) {
+    // It has left, through the door or in fright. Bring it back to its last tile, looking at us.
     root.visible = true;
     root.scale.setScalar(1);
     root.position.set(session.cell.x + 0.5, 0, -(session.cell.y + 0.5));

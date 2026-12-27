@@ -59,7 +59,16 @@ export async function loadGame(server) {
         bumps++;
         known.add(key(wall));
         recall();
-      } else s = ground.press(s, dir) ?? s;
+      } else {
+        ground.leave(s.cell);
+        s = ground.press(s, dir) ?? s;
+        // Cut off by sunken pads: that costs about as much as a bump, and the garden starts again.
+        if (ground.sunk.size && !ground.solve(s.cell)) {
+          bumps++;
+          ground.reset();
+          s = { cell: maze.start, phase: 0, rung: 0 };
+        }
+      }
       ground.phase = s.phase;
       ground.rung = s.rung;
       // A bell shows the walls around it.

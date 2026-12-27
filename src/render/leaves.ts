@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { DELTA, type Dir } from '../core/grid';
+import { type Cell, DELTA, type Dir, moved } from '../core/grid';
 import type { Maze } from '../core/maze';
 import { Rng } from '../core/rng';
 
-const PER_TILE = 2.4;
-const COLORS = ['#e8a02c', '#d2572c', '#f2c445', '#b8432f'];
+const PER_TILE = 3.4;
+const COLORS = ['#ffd45e', '#ffe9a8', '#f5a534', '#a3342b'];
 
 interface Leaf {
   from: THREE.Vector3;
@@ -27,7 +27,7 @@ export class Leaves {
   constructor(private maze: Maze) {
     const n = Math.ceil(maze.width * maze.height * PER_TILE);
     const shape = new THREE.Shape();
-    shape.moveTo(0, -0.1).quadraticCurveTo(0.075, -0.01, 0, 0.1).quadraticCurveTo(-0.075, -0.01, 0, -0.1);
+    shape.moveTo(0, -0.14).quadraticCurveTo(0.115, -0.02, 0, 0.14).quadraticCurveTo(-0.115, -0.02, 0, -0.14);
     this.mesh = new THREE.InstancedMesh(new THREE.ShapeGeometry(shape, 4), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), n);
     for (let i = 0; i < n; i++) this.mesh.setColorAt(i, new THREE.Color(COLORS[i % COLORS.length]!));
     this.mesh.frustumCulled = false;
@@ -46,10 +46,15 @@ export class Leaves {
     this.time = 0;
     this.lying = stay;
     this.leaves = Array.from({ length: this.mesh.instanceMatrix.count }, () => {
-      const c = { x: rng.int(maze.width), y: rng.int(maze.height) };
+      let c: Cell;
+      let end: Cell;
+      // Mostly where a wall will stop them, since that is what they are for.
+      let tries = 5;
+      do {
+        c = end = { x: rng.int(maze.width), y: rng.int(maze.height) };
+        while (!maze.blocked(end, dir)) end = moved(end, dir);
+      } while (maze.isEdge(end, dir) && --tries);
       const start = new THREE.Vector3(c.x + rng.range(0.1, 0.9), rng.range(0.06, 0.5), -(c.y + rng.range(0.1, 0.9)));
-      let end = { ...c };
-      while (!maze.blocked(end, dir)) end = { x: end.x + d.x, y: end.y + d.y };
       const caught = !maze.isEdge(end, dir);
       const to = start.clone();
       // Against the glass, or away over the border.

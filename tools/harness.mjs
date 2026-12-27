@@ -40,22 +40,22 @@ export async function openGame({ garden, width = 1280, height = 720, touch = fal
       for (let i = 0; i < 2000 && (s.phase !== 'walk' || s.held); i++) window.maze.step(1 / 60);
       window.maze.step(0.6);
     }),
-    /** Walk the shortest route, all of it or the first `n` steps. */
+    /** Walk a shortest way to the open door, all of it or the first `n` presses. Finds the way anew after each one, as wind may push. */
     walk: (n = Infinity) => page.evaluate((n) => {
       const s = window.maze.app.game.session;
-      const path = s.maze.solve(s.cell);
-      for (let i = 1; i < path.length && i <= n; i++) {
-        const dx = path[i].x - path[i - 1].x;
-        const dy = path[i].y - path[i - 1].y;
-        while (s.held) window.maze.step(1 / 60); // a shower
-        s.move(dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'up' : 'down');
+      for (let i = 0; i < n && s.phase === 'walk'; i++) {
+        while (s.held || s.motionKind) window.maze.step(1 / 60); // a shower, a gust, a slide
+        if (s.phase !== 'walk') break;
+        const [dir] = s.route();
+        s.move(dir);
         window.maze.step(0.26);
+        while (s.motionKind) window.maze.step(1 / 60);
       }
-    }, n === Infinity ? 1e9 : n),
+    }, n === Infinity ? 1e3 : n),
     /** Directions that end at a hidden wall from here. */
     walls: () => page.evaluate(() => {
       const s = window.maze.app.game.session;
-      return ['up', 'right', 'down', 'left'].filter((d) => s.maze.runAt(s.cell, d));
+      return ['up', 'right', 'down', 'left'].filter((d) => s.ground.runAt(s.cell, d));
     }),
     shot: async (name) => {
       await page.evaluate(() => window.maze.draw());

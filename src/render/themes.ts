@@ -141,8 +141,8 @@ export const THEMES: Record<ThemeName, Theme> = {
   // The sun is going down.
   dusk: {
     ...day,
-    sea: '#4d7f97',
-    seaFar: '#a08aa0',
+    sea: '#3f8a93',
+    seaFar: '#8e97a8',
     tile: '#e0664f',
     grout: '#c9786a',
     stone: '#f3c9a4',

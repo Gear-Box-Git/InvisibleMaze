@@ -66,7 +66,7 @@ Devices are introduced by the free public PeerJS server and then talk to each ot
 ```
 npm test         # rules and maze tests
 npm run smoke    # plays gardens, menus, rain and the daily maze in a real browser
-npm run campaign # plays all 19 gardens from an empty save
+npm run campaign # plays all 65 gardens from an empty save
 npm run lookout  # plays the two-player mode on several screens
 npm run tour     # saves pictures of each moment in shots/
 node tools/listen.mjs         # records the music and effects to shots/sound/

@@ -15,7 +15,7 @@ const atTitle = () => g.page.evaluate(() => window.atTitle());
 const back = () => g.page.keyboard.press('Escape'); // what MainActivity sends
 
 assert.equal(await atTitle(), true);
-for (const screen of ['Garden map', 'How it works', 'Settings', 'Daily maze', 'Play with a friend']) {
+for (const screen of ['World map', 'How it works', 'Settings', 'Daily maze', 'Play with a friend']) {
   await tap(screen);
   assert.equal(await atTitle(), false, `${screen} is not the title`);
   await back();

@@ -55,7 +55,10 @@ Concept page: https://claude.ai/artifact/9kaHaNXU4kit1tdqaEVfae. Where it leaves
 - A new light in mid-flight turns it round, so a light can also lead it away.
 - A sleeping moth is harmless. Walk under it and it lifts up and settles again behind you. If it blocked the way, a light raised in a corridor could make a garden unsolvable.
 - A warm ring on the tiles closes in on the spot and is smallest at the moment of landing, so a catch never comes as a surprise.
-- When it lands on you it wraps its wings around you, the garden starts again and it flies home. The maze stays the same.
+- When it lands on you it scares you out of the garden: the camera comes close, the walker jumps with arms up and eyes wide while the moth rears up behind it, then runs back over its own footprints and out over the border. Then it hops back in and the garden starts again with the same maze. This takes 2 to 3.5 seconds; R skips it.
+- The walker runs back only over tiles it has already walked, so the run never gives away anything new about the maze.
+- The camera moves here, and only here, because the attempt is over and there is nothing left to remember.
+- How it works shows both: getting away from the moth, and being scared off.
 - It speeds up from 2.4 to 3.6 tiles per second over the five gardens (`mothSpeed` in the garden's data).
 
 ## Daily maze
@@ -116,3 +119,21 @@ Concept page: https://claude.ai/artifact/9kaHaNXU4kit1tdqaEVfae. Where it leaves
 - Slow devices get fewer pixels, everywhere and not just on Android: see `render/sharpness.ts`.
 - With a shared upright screen the garden now sits higher, since the walker's pad covered the first tiles.
 - Tested in parts, since no emulator without hardware support can run WebView (it stops even on an empty page, on Android 14 and 16). The app's Android code ran on an emulated Android 16: serving the files, saving a picture, opening the share sheet. The files from the finished APK were played by touch in Chromium at the app's address. The two together have not been seen on a real tablet yet.
+
+## World map and new places
+- Two maps: the world map shows 13 places, and each place has its own map of 4 to 6 gardens. The title and the maps only ever count the place you are in, never all 65 gardens.
+- Finishing two gardens of a place opens the places after it. Several are open at once, so being stuck on one garden never stops the game. Within a place two unfinished gardens are open at a time.
+- The Far island comes last and mixes the tricks two by two. It opens after two gardens in every other place.
+- The 19 first gardens kept their ids and mazes, so old stars count. A test checks that nothing that was open before is closed now.
+- Every new place has one trick, shown by its first garden and told in one line. All of them say something about the walls or change what a remembered wall means, so it stays a memory game:
+  - Bell garden: the door sleeps until every bell is rung. A bell shows the walls near it.
+  - Windy garden: a gust pushes you one tile unless a wall is behind you. Leaves pile up against walls. A push never counts as a bump.
+  - Cat walk: no look at all. A cat walks along the tops of the walls and leaves paw prints.
+  - Frost garden: you slide until a wall or a dry tile stops you. Sliding into a wall is no bump.
+  - Firefly wood: fireflies light the walls around them. Touch one and it comes along for a while.
+  - Moon pools: two pools of one colour are joined.
+  - Lily pond: a pad sinks when you leave it. If no way is left you get wet and start again.
+  - Turning gates: a turning stone opens the gates of one colour and shuts the other.
+- Pads never share a garden with ice, gates or bells, so it is always quick to tell whether a way is left.
+- Every garden's difficulty was set with a pretend player that forgets some walls (`tools/seeds.mjs`). Real people have not measured it yet.
+- The daily maze and lookout mode are unchanged and keep the old rules, so `VERSION` in `link.ts` stays.
