@@ -1,3 +1,4 @@
+import { android, hasAddress } from '../app/android';
 import type { App } from '../app/app';
 import { CODE_LENGTH, makeCode, readCode, type Side } from '../core/rules/lookout';
 import { h } from '../ui/dom';
@@ -6,10 +7,12 @@ import { forgetAddress, LookoutPlay } from './play';
 import { button, panel } from './screens';
 
 const TROUBLE: Record<Trouble, string> = {
-  offline: 'Can’t get online right now, so only windows on this computer can join. Still trying.',
+  offline: android
+    ? 'Can’t get online right now. Still trying.'
+    : 'Can’t get online right now, so only windows on this computer can join. Still trying.',
   'not-found': 'Nobody is waiting with that code yet. Still looking.',
   full: 'Two people are already playing with that code. Still trying.',
-  version: 'Your friend has a different version of the game. Reload both screens.',
+  version: `Your friend has a different version of the game. ${hasAddress() ? 'Reload both screens.' : 'You both need the newest one.'}`,
 };
 
 /** Choose a place on the tower or in the garden, or use a friend's code. */
@@ -51,9 +54,9 @@ function hosting(app: App, walker: Side): void {
   url.hash = '';
   url.searchParams.set('lookout', code);
   const status = h('p.status', { role: 'status' }, 'Waiting for your friend.');
-  const here = /^(localhost|127\.|\[::1\])/.test(location.hostname);
-  // The Windows program has no address a friend could open, so there the code is all there is to pass on.
-  const linked = location.protocol.startsWith('http');
+  // Without an address a friend could open, the code is all there is to pass on.
+  const linked = hasAddress();
+  const here = linked && /^(localhost|127\.|\[::1\])/.test(location.hostname);
   const share = linked
     ? button(app, 'share' in navigator ? 'Send the link' : 'Copy the link', () => void sendLink(url.href, share), true)
     : button(app, 'Copy the code', () => void copyCode(code, share), true);

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Invisible Maze</string>
+    <string name="old_browser_title">One update needed</string>
+    <string name="old_browser_text">This tablet\'s “Android System WebView” is too old to run the game. Update it in the app store, then open Invisible Maze again.</string>
+    <string name="update">Update</string>
+    <string name="close">Close</string>
+    <color name="panel">#0f5f59</color>
+    <color name="sea">#2fa494</color>
+    <style name="Game" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/panel</item>
+        <item name="android:colorAccent">@color/panel</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

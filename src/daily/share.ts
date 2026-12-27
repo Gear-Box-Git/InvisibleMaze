@@ -1,3 +1,4 @@
+import { android, base64, hasAddress } from '../app/android';
 import type { App } from '../app/app';
 import { dayName, shareText } from '../core/rules/daily';
 import type { GardenResult } from '../core/session';
@@ -6,8 +7,8 @@ import { sharePicture } from './picture';
 
 /** Where friends can play, unless the game only runs on this machine. */
 function publicLink(): string | undefined {
-  const { protocol, hostname, origin, pathname } = location;
-  if (!protocol.startsWith('http') || /^(localhost|127\.|\[::1\])/.test(hostname)) return undefined;
+  const { hostname, origin, pathname } = location;
+  if (!hasAddress() || /^(localhost|127\.|\[::1\])/.test(hostname)) return undefined;
   return `${origin}${pathname}?mode=daily`;
 }
 
@@ -61,16 +62,25 @@ export function showShare(app: App, day: string, r: GardenResult): () => void {
       const file = new File([blob], `invisible-maze-${day}.png`, { type: 'image/png' });
       frame.append(h('img', { src: url, alt: `Footprints over the walls of the garden of ${dayName(day)}` }));
       status.textContent = '';
-      const save = () => {
+      const save = async () => {
+        if (android) {
+          const saved = android.savePicture(file.name, await base64(blob));
+          status.textContent = saved ? 'Saved with your downloads.' : 'The picture could not be saved. Share it instead.';
+          return;
+        }
         h('a', { href: url, download: file.name }).click();
         status.textContent = 'Saved with your downloads.';
       };
       // The Windows program can't be relied on to have a share sheet that works.
-      const canShare = location.protocol.startsWith('http') && !!navigator.canShare?.({ files: [file] });
+      const canShare = !!android || (hasAddress() && !!navigator.canShare?.({ files: [file] }));
       const saveButton = button('Save picture', save, !canShare);
-      actions.prepend(saveButton);
+      if (!android || android.canSave()) actions.prepend(saveButton);
       if (!canShare) return saveButton.focus();
       const send = button('Share', async () => {
+        if (android) {
+          if (!android.sharePicture(file.name, await base64(blob), words)) status.textContent = 'Sharing did not work here.';
+          return;
+        }
         try {
           await navigator.share({ files: [file], text: words });
         } catch (e) {

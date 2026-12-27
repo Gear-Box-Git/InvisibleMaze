@@ -90,6 +90,8 @@ export class LookoutPlay {
       t.place(innerWidth < innerHeight);
       app.stage.extraFrame = t.frame;
       app.stage.frameGarden(spec.width, spec.height);
+      // On an upright shared screen the walker's pad covers the bottom, so lift the first tiles clear of it.
+      if (role === 'both' && !game.session.over) app.stage.shift(0, innerWidth < innerHeight && matchMedia('(any-pointer: coarse)').matches ? -0.09 : 0);
     };
     layout();
     addEventListener('resize', layout);

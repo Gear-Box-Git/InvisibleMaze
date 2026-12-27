@@ -25,6 +25,20 @@ makes two files in `desktop/out/`, on Windows, Mac or Linux:
 
 Both keep stars in the same place, `%APPDATA%\Invisible Maze`. The files are not signed, so Windows warns the first time: choose "More info", then "Run anyway". F11 is full screen. Open the program a second time for a second window.
 
+## Make the Android app
+
+```
+npm run android
+```
+
+makes `android/out/InvisibleMaze.apk`, for tablets (and phones) with Android 8 or newer. It needs a JDK (17 or newer) and the Android SDK, with `ANDROID_HOME` pointing at it.
+
+To install it, open the file on the tablet and allow installing from that app when Android asks. Android's back button pauses, or goes one screen back.
+
+A tablet only accepts an update signed with the same key as the copy it has. The key is not in this repository: put its details in `android/signing.properties` (see `android/app/build.gradle`). Without that file the app is signed with your computer's test key. For a new version raise `versionCode` and `versionName` in `android/app/build.gradle`.
+
+`node tools/android.mjs debug`, after a build, makes a copy that Chrome can inspect at `chrome://inspect`.
+
 ## Play
 
 | | Keyboard | Touch |

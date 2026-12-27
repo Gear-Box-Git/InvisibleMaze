@@ -3,6 +3,7 @@ import { dailyGarden, dayName, minutesToNext } from '../core/rules/daily';
 import type { GardenResult } from '../core/session';
 import { h } from '../ui/dom';
 import { starIcon } from '../ui/icons';
+import { menuKeys } from '../ui/keys';
 import './daily.css';
 import { dailyLog } from './log';
 import { showShare } from './share';
@@ -27,7 +28,11 @@ export function showDailyIntro(app: App, day: string, start: () => void): CloseS
   );
   app.ui.append(root);
   go.focus({ preventScroll: true });
-  return () => root.remove();
+  const stop = menuKeys(root, () => app.title());
+  return () => {
+    stop();
+    root.remove();
+  };
 }
 
 export function showDailyResult(app: App, day: string, r: GardenResult): CloseScreen {
@@ -54,7 +59,9 @@ export function showDailyResult(app: App, day: string, r: GardenResult): CloseSc
   const clock = setInterval(tick, 20000);
   app.ui.append(root);
   share.focus({ preventScroll: true });
+  const stop = menuKeys(root, () => app.title());
   return () => {
+    stop();
     clearInterval(clock);
     closeShare?.();
     root.remove();

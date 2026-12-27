@@ -5,3 +5,11 @@ shots/
 .DS_Store
 desktop/game/
 desktop/out/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/
+android/out/
+android/local.properties
+android/signing.properties
+*.keystore

@@ -102,3 +102,16 @@ Concept page: https://claude.ai/artifact/9kaHaNXU4kit1tdqaEVfae. Where it leaves
 - Opening it again adds a window to the running program, because only windows of one program can find each other offline.
 - Checked by playing the packaged game in Electron on Linux. Under Wine 9 both files start, but Wine cannot open any Electron window, even an empty one.
 - A program has no address to send, so lookout mode offers the code instead of a link.
+
+## Android app
+- A small app of our own around Android's built-in browser engine (WebView), without a framework. The game is the same one, so every feature comes along, and the file is under 1 MB.
+- The engine updates itself through the app store. One older than version 111 can't run the game, so the app says so and offers the update. Android 8 is the oldest version supported.
+- The game is served at `appassets.androidplatform.net`, which Google keeps free for this. Changing that address would lose everybody's stars.
+- Back is the game's Esc. On the title it leaves the app. The daily maze's and lookout's panels now listen to Esc too.
+- The screen stays on for five minutes after a touch, since the game asks people to stand still and think.
+- Text keeps the game's own size whatever the tablet's setting, because the map's labels are laid out for it.
+- WebView has no share sheet or downloads, so the app offers both through `Bridge.java`. Before Android 10 saving would need a permission, so only sharing is offered there.
+- Like the Windows program it has no address to send, so lookout mode offers the code. All versions can play with each other.
+- On touch screens from about 7 inches the buttons and panels are larger. This also applies in a tablet's browser.
+- Slow devices get fewer pixels, everywhere and not just on Android: see `render/sharpness.ts`.
+- With a shared upright screen the garden now sits higher, since the walker's pad covered the first tiles.

@@ -62,4 +62,5 @@ It runs on `app.playOwn` with `input: false`, `tick` and `restart`.
 | Daily maze | `daily/`, `core/rules/daily.ts` | `tools/daily.mjs` |
 | Music and sound | `audio/`, `features/soundscape.ts` | `tools/listen.mjs` |
 | Windows program | `desktop/`, `tools/windows.mjs` | `npm run windows` |
+| Android app | `android/`, `app/android.ts`, `tools/android.mjs` | `npm run android`, `tools/smoke-android.mjs` |
 | Whole campaign | `content/` | `tools/campaign.mjs`, `tools/difficulty.mjs` |

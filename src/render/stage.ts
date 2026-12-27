@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Sharpness } from './sharpness';
 
 /** Camera solved from the concept pictures: seen from the front left, a long lens, tilted down. */
 const YAW = THREE.MathUtils.degToRad(-20.8);
@@ -22,6 +23,8 @@ export class Stage {
   private slideTo = new THREE.Vector2();
   /** Extra objects the framing must include, such as the lookout's tower. World points. */
   extraFrame: THREE.Vector3[] = [];
+  private pixelRatio = Math.min(devicePixelRatio || 1, 2);
+  private sharpness = new Sharpness(this.pixelRatio);
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
@@ -36,11 +39,19 @@ export class Stage {
   resize(): void {
     const w = Math.max(1, innerWidth);
     const h = Math.max(1, innerHeight);
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.frame();
+  }
+
+  /** Tell how long the last frame really took, so that slow devices get fewer pixels. */
+  pace(seconds: number): void {
+    const ratio = this.sharpness.frame(seconds);
+    if (!ratio) return;
+    this.pixelRatio = ratio;
+    this.renderer.setPixelRatio(ratio);
   }
 
   /** Point the camera at a garden of this many tiles. */

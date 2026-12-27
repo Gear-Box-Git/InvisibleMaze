@@ -47,6 +47,8 @@ export class App {
   });
   game: Game | null = null;
   map: GardenMap | null = null;
+  /** The title screen is showing, so there is nothing to go back to. */
+  atTitle = false;
   /** For a screen that moves with the game's clock. */
   onUpdate: ((dt: number) => void) | null = null;
   private closeScreen: CloseScreen | null = null;
@@ -92,6 +94,7 @@ export class App {
       this.beside(this.current);
     }
     this.show(showTitle(this));
+    this.atTitle = true;
   }
 
   /** The islands of one chapter. Default: where the player is. */
@@ -197,6 +200,7 @@ export class App {
   show(close: CloseScreen | null): void {
     const old = this.closeScreen;
     this.closeScreen = close;
+    this.atTitle = false;
     old?.();
   }
 
@@ -227,8 +231,9 @@ export class App {
   private beside({ width, height }: GardenSpec): void {
     if (innerWidth <= innerHeight) return this.stage.shift(0, -0.21);
     this.stage.shift(0, 0);
-    // The panel takes a larger share of a phone on its side.
-    const reach = innerHeight <= 480 ? width * 0.8 + 2.4 : width * 0.55 + 1;
+    // The panel takes a larger share of a phone on its side, and a slightly larger one of a tablet.
+    const tablet = innerHeight > 480 && matchMedia('(pointer: coarse)').matches;
+    const reach = innerHeight <= 480 ? width * 0.8 + 2.4 : tablet ? width * 0.62 + 1.6 : width * 0.55 + 1;
     this.stage.extraFrame = [new Vector3(-0.3 - reach * 0.93, 0, -height - reach * 0.36)];
     this.stage.frameGarden(width, height);
   }
