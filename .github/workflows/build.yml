@@ -8,6 +8,11 @@ on:
     branches: [main, claude/project-thread-th4439]
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      release:
+        description: Prepare a draft release of the version in the files
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -139,10 +144,10 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # A version tag prepares a release. It stays a draft until someone publishes it.
+  # A version tag, or "release" ticked by hand, prepares a release. It stays a draft until someone publishes it.
   release:
     name: Draft release
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.release
     needs: [test, windows, android]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -157,12 +162,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Compare the tag with the versions in the files
+      - name: Find the version and compare it everywhere
         run: |
-          version=${GITHUB_REF_NAME#v}
+          version=$(node -p "require('./desktop/package.json').version.replace(/\\.0$/, '')")
           grep -qF "versionName = '$version'" android/app/build.gradle
-          desktop=$(node -p "require('./desktop/package.json').version")
-          [ "$desktop" = "$version" ] || [ "$desktop" = "$version.0" ]
+          if [ "$GITHUB_REF_TYPE" = tag ]; then [ "$GITHUB_REF_NAME" = "v$version" ]; fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: InvisibleMaze*
@@ -173,6 +178,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -l files
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes \
-            --title "Invisible Maze ${GITHUB_REF_NAME#v}" \
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::There is already a release v$VERSION. Raise the versions, or delete that one first."
+            exit 1
+          fi
+          # Without a tag yet, publishing makes one at this commit.
+          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --generate-notes \
+            --title "Invisible Maze $VERSION" \
             files/InvisibleMaze.exe files/InvisibleMaze-windows.zip files/InvisibleMaze.apk
