@@ -40,7 +40,7 @@ async function check(name, file, port) {
     assert.match(page.url(), /^app:\/\/game\//);
     assert.equal(await page.evaluate(() => document.visibilityState), 'visible');
     await page.screenshot({ path: `shots/windows-${name}-title.png` });
-    await page.goto('app://game/index.html?test&garden=day-1');
+    await page.goto('app://game/index.html?test&garden=first-1');
     await page.waitForFunction(() => window.maze);
     await page.evaluate(() => {
       const s = window.maze.app.game.session;
